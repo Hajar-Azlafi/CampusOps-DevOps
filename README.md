@@ -233,6 +233,8 @@ npm run build
 - Publier les images versionnees sur Docker Hub.
 - Deployer l'application.
 
+Le guide de travail à quatre membres est disponible dans [README-CICD.md](./README-CICD.md).
+
 
 ## Démarrage rapide pour les membres de l'équipe
 
