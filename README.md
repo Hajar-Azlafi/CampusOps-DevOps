@@ -8,7 +8,7 @@ CampusOps est une application universitaire de gestion et de reservation des esp
 - fournir un environnement reproductible avec Docker Compose ;
 - preparer une pipeline Jenkins (build, tests, images Docker) ;
 - publier les images sur Docker Hub ;
-- deployer l'application sur une machine Linux.
+- deployer l'application.
 
 ## Architecture
 
@@ -231,4 +231,57 @@ npm run build
 - Executer les tests Maven et le build npm dans Jenkins.
 - Construire les Dockerfiles frontend/backend.
 - Publier les images versionnees sur Docker Hub.
-- Deployer les images sur une machine Linux via Docker Compose.
+- Deployer l'application.
+
+
+## Démarrage rapide pour les membres de l'équipe
+
+Pour récupérer et lancer le projet sur votre ordinateur :
+
+1. Démarrer Docker Desktop.
+2. Cloner le dépôt GitHub :
+
+   ```bash
+   git clone https://github.com/Hajar-Azlafi/CampusOps-DevOps.git
+   cd CampusOps-DevOps
+   ```
+
+4. Créer votre fichier de configuration :
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+5. Ouvrir `.env` et renseigner les variables obligatoires.
+
+Chaque membre de l'équipe dispose de sa propre base de données PostgreSQL locale.
+
+La base de données est créée automatiquement par Docker Compose lors du premier démarrage, grâce aux variables définies dans le fichier .env :
+
+POSTGRES_DB=campusops_db
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=votre_mot_de_passe
+
+6. Construire et démarrer les services :
+
+   ```bash
+   docker compose up --build -d
+   ```
+   Adapter les valeurs à votre environnement local.
+
+7. Accéder à l'application :
+
+   - Frontend : http://localhost:5173
+   - Backend : http://localhost:8080
+
+Pour vérifier que tous les services fonctionnent :
+
+```bash
+docker compose ps
+```
+
+Pour consulter les erreurs éventuelles :
+
+```bash
+docker compose logs -f
+```
