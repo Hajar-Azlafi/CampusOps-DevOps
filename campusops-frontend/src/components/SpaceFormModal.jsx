@@ -7,7 +7,19 @@ import { IconX } from './icons'
 const emptyForm = { nom: '', code: '', type: '', capacite: 1, description: '', floorId: '', speciality: '' }
 
 export default function SpaceFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          code: initialData.code ?? '',
+          type: initialData.type ?? '',
+          capacite: initialData.capacite ?? 1,
+          description: initialData.description ?? '',
+          floorId: initialData.floorId ?? '',
+          speciality: initialData.speciality ?? '',
+        }
+      : emptyForm,
+  )
   const [floors, setFloors] = useState([])
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -18,23 +30,6 @@ export default function SpaceFormModal({ open, mode, initialData, onClose, onSuc
       .then(setFloors)
       .catch(() => setFloors([]))
   }, [open])
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        code: initialData.code ?? '',
-        type: initialData.type ?? '',
-        capacite: initialData.capacite ?? 1,
-        description: initialData.description ?? '',
-        floorId: initialData.floorId ?? '',
-        speciality: initialData.speciality ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

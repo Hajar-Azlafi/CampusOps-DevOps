@@ -1,4 +1,4 @@
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/contexts'
 import { SIMPLE_NAV_ROLES } from '../../constants/roles'
 import AdminLayout from './AdminLayout'
 import UserLayout from './UserLayout'

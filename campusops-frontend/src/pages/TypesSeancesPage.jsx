@@ -44,8 +44,21 @@ export default function TypesSeancesPage() {
   }, [statusFilter])
 
   useEffect(() => {
-    loadTypes()
-  }, [loadTypes])
+    const actif = statusFilter === '' ? undefined : statusFilter === 'true'
+    fetchSeanceTypes({ actif })
+      .then((data) => {
+        setTypes(data)
+        setErrorMsg('')
+      })
+      .catch(() => setErrorMsg('Impossible de charger les types de séance'))
+      .finally(() => setLoading(false))
+  }, [statusFilter])
+
+  const handleStatusFilterChange = (e) => {
+    setLoading(true)
+    setErrorMsg('')
+    setStatusFilter(e.target.value)
+  }
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', entity: null })
   const openEdit = (entity) => setFormModal({ open: true, mode: 'edit', entity })
@@ -129,7 +142,7 @@ export default function TypesSeancesPage() {
         />
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={handleStatusFilterChange}
           className="px-3 py-2.5 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les statuts</option>
@@ -212,6 +225,7 @@ export default function TypesSeancesPage() {
       </div>
 
       <TypeSeanceFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.entity?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.entity}
@@ -231,6 +245,7 @@ export default function TypesSeancesPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le type de séance"
         impactFn={getSeanceTypeDeletionImpact}

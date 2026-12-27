@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchExamens, deleteExamen } from '../../api/examensApi'
-import { useAcademicYear } from '../../context/AcademicYearContext'
-import { useSettings } from '../../context/SettingsContext'
+import { useAcademicYear } from '../../context/contexts'
+import { useSettings } from '../../context/contexts'
 import { usePagination } from '../../hooks/usePagination'
 import ExamenFormModal from '../ExamenFormModal'
 import ConfirmDialog from '../ConfirmDialog'
@@ -77,7 +77,11 @@ export default function ExamensTab() {
   }, [selectedYearId])
 
   useEffect(() => {
-    loadExamens()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadExamens()
+    })
+    return () => { cancelled = true }
   }, [loadExamens])
 
   const options = useMemo(() => ({
@@ -103,10 +107,14 @@ export default function ExamensTab() {
 
   const { pageAffichee, totalPages, pageItems, afficher } = usePagination(filtered, page)
 
-  useEffect(() => { setPage(1) }, [filters])
-
-  const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
-  const resetFilters = () => setFilters({ sessionId: '', programId: '', promotionId: '', date: '' })
+  const setFilter = (key, value) => {
+    setPage(1)
+    setFilters((f) => ({ ...f, [key]: value }))
+  }
+  const resetFilters = () => {
+    setPage(1)
+    setFilters({ sessionId: '', programId: '', promotionId: '', date: '' })
+  }
   const hasActiveFilter = Object.values(filters).some((v) => v)
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', entity: null })
@@ -277,6 +285,7 @@ export default function ExamensTab() {
       )}
 
       <ExamenFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.entity?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.entity}

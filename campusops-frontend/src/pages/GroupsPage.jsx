@@ -11,7 +11,7 @@ import {
 } from '../api/groupsApi'
 import { fetchPromotions } from '../api/promotionsApi'
 import { fetchAcademicYears } from '../api/academicYearsApi'
-import { useAcademicYear } from '../context/AcademicYearContext'
+import { useAcademicYear } from '../context/contexts'
 import { StatusBadge } from '../components/Badge'
 import GroupFormModal from '../components/GroupFormModal'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -34,72 +34,88 @@ export default function GroupsPage() {
   const [confirmDialog, setConfirmDialog] = useState({ open: false, type: null, group: null })
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
+  const [loadedContextYearId, setLoadedContextYearId] = useState(selectedYearId)
 
-  const loadParents = useCallback(async () => {
-    try {
-      const [promotionsData, yearsData] = await Promise.all([
-        fetchPromotions({ actif: true }),
-        fetchAcademicYears(),
-      ])
-      setPromotions(promotionsData)
-      setAcademicYears(yearsData)
-    } catch {
-      // silencieux : les filtres restent vides
-    }
-  }, [])
-
-  const loadGroups = useCallback(async () => {
+  const startLoading = () => {
     setLoading(true)
     setErrorMsg('')
-    try {
-      let data
-      if (keyword.trim()) {
-        data = await searchGroups(keyword.trim())
-      } else if (yearFilter) {
-        data = await getGroupsByAcademicYear(Number(yearFilter))
-      } else if (promotionFilter) {
-        data = await getGroupsByPromotion(Number(promotionFilter))
-      } else {
-        // Sans filtre année explicite, on se cale sur l'année de consultation
-        // (contexte global) ; le backend défaut sur l'année active si null.
-        data = await fetchGroups({
-          actif: statusFilter === '' ? undefined : statusFilter === 'active',
-          academicYearId: selectedYearId,
-        })
-      }
-      // Raffinements côté client pour combiner les filtres
-      if (yearFilter) {
-        data = data.filter((g) => String(g.academicYearId) === String(yearFilter))
-      }
-      if (promotionFilter) {
-        data = data.filter((g) => String(g.promotionId) === String(promotionFilter))
-      }
-      if (statusFilter) {
-        data = data.filter((g) => g.actif === (statusFilter === 'active'))
-      }
-      setGroups(data)
-    } catch {
-      setErrorMsg('Impossible de charger la liste des groupes')
-    } finally {
-      setLoading(false)
+  }
+
+  const fetchGroupsData = useCallback(async () => {
+    let data
+    if (keyword.trim()) {
+      data = await searchGroups(keyword.trim())
+    } else if (yearFilter) {
+      data = await getGroupsByAcademicYear(Number(yearFilter))
+    } else if (promotionFilter) {
+      data = await getGroupsByPromotion(Number(promotionFilter))
+    } else {
+      // Sans filtre année explicite, on se cale sur l'année de consultation
+      // (contexte global) ; le backend défaut sur l'année active si null.
+      data = await fetchGroups({
+        actif: statusFilter === '' ? undefined : statusFilter === 'active',
+        academicYearId: selectedYearId,
+      })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Raffinements côté client pour combiner les filtres
+    if (yearFilter) {
+      data = data.filter((g) => String(g.academicYearId) === String(yearFilter))
+    }
+    if (promotionFilter) {
+      data = data.filter((g) => String(g.promotionId) === String(promotionFilter))
+    }
+    if (statusFilter) {
+      data = data.filter((g) => g.actif === (statusFilter === 'active'))
+    }
+    return data
   }, [keyword, statusFilter, promotionFilter, yearFilter, selectedYearId])
 
   useEffect(() => {
-    loadParents()
-    loadGroups()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    Promise.all([fetchPromotions({ actif: true }), fetchAcademicYears()])
+      .then(([promotionsData, yearsData]) => {
+        setPromotions(promotionsData)
+        setAcademicYears(yearsData)
+      })
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadGroups()
+    if (keyword.trim()) return
+    fetchGroupsData()
+      .then((data) => {
+        setErrorMsg('')
+        setGroups(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des groupes'))
+      .finally(() => {
+        setLoading(false)
+        setLoadedContextYearId(selectedYearId)
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, promotionFilter, yearFilter, selectedYearId])
+
+  const loadGroups = () => {
+    startLoading()
+    fetchGroupsData()
+      .then((data) => {
+        setErrorMsg('')
+        setGroups(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des groupes'))
+      .finally(() => {
+        setLoading(false)
+        setLoadedContextYearId(selectedYearId)
+      })
+  }
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     loadGroups()
+  }
+
+  const handleFilterChange = (setter) => (e) => {
+    if (!keyword.trim()) startLoading()
+    setter(e.target.value)
   }
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', group: null })
@@ -149,6 +165,11 @@ export default function GroupsPage() {
       danger: false,
     },
   }[confirmDialog.type] || {}
+  const isLoading =
+    loading ||
+    (!keyword.trim() && loadedContextYearId !== selectedYearId)
+  const currentErrorMsg =
+    !keyword.trim() && loadedContextYearId !== selectedYearId ? '' : errorMsg
 
   return (
     <div>
@@ -180,7 +201,7 @@ export default function GroupsPage() {
 
         <select
           value={yearFilter}
-          onChange={(e) => setYearFilter(e.target.value)}
+          onChange={handleFilterChange(setYearFilter)}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Toutes les années</option>
@@ -193,7 +214,7 @@ export default function GroupsPage() {
 
         <select
           value={promotionFilter}
-          onChange={(e) => setPromotionFilter(e.target.value)}
+          onChange={handleFilterChange(setPromotionFilter)}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Toutes les promotions</option>
@@ -204,7 +225,7 @@ export default function GroupsPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={handleFilterChange(setStatusFilter)}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les statuts</option>
@@ -213,9 +234,9 @@ export default function GroupsPage() {
         </select>
       </div>
 
-      {errorMsg && (
+      {currentErrorMsg && (
         <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 mb-4">
-          {errorMsg}
+          {currentErrorMsg}
         </p>
       )}
 
@@ -234,13 +255,13 @@ export default function GroupsPage() {
             </tr>
           </thead>
           <tbody>
-            {loading && (
+            {isLoading && (
               <tr><td colSpan={8} className="text-center py-10 text-ink/40">Chargement...</td></tr>
             )}
-            {!loading && groups.length === 0 && (
+            {!isLoading && groups.length === 0 && (
               <tr><td colSpan={8} className="text-center py-10 text-ink/40">Aucun groupe trouvé</td></tr>
             )}
-            {!loading && groups.map((group) => (
+            {!isLoading && groups.map((group) => (
               <tr key={group.id} className="border-b border-ink/5 last:border-0 hover:bg-ink/[0.015]">
                 <td className="px-4 py-3 font-medium text-ink">{group.nom}</td>
                 <td className="px-4 py-3 text-ink/70">{group.programNom || group.promotionNom}</td>
@@ -289,6 +310,7 @@ export default function GroupsPage() {
       </div>
 
       <GroupFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.group?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.group}
@@ -309,6 +331,7 @@ export default function GroupsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le groupe"
         impactFn={getGroupDeletionImpact}

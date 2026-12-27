@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchDashboardStatistics } from '../api/dashboardApi'
-import { useAuth } from '../context/AuthContext'
-import { useAcademicYear } from '../context/AcademicYearContext'
+import { useAuth } from '../context/contexts'
+import { useAcademicYear } from '../context/contexts'
 import { roleLabel } from '../constants/roles'
 import { spaceTypeLabel } from '../constants/spaceTypes'
 import { reservationTypeLabel } from '../constants/reservationTypes'
@@ -15,8 +15,8 @@ import {
   HBarList,
   OccupancyBar,
   GaugeRing,
-  CHART_PALETTE,
 } from '../components/charts'
+import { CHART_PALETTE } from '../components/chartPalette'
 import SessionTypeStatsCard from '../components/SessionTypeStatsCard'
 import {
   IconBuilding,
@@ -101,15 +101,21 @@ export default function DashboardPage() {
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [loadedYearId, setLoadedYearId] = useState(null)
 
   useEffect(() => {
-    setLoading(true)
-    setError(null)
     fetchDashboardStatistics(selectedYearId)
-      .then(setStats)
+      .then((data) => {
+        setStats(data)
+        setError(null)
+      })
       .catch(() => setError("Impossible de charger les statistiques du tableau de bord."))
-      .finally(() => setLoading(false))
+      .finally(() => {
+        setLoading(false)
+        setLoadedYearId(selectedYearId)
+      })
   }, [selectedYearId])
+  const isLoading = loading || loadedYearId !== selectedYearId
 
   return (
     <div>
@@ -131,7 +137,7 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <p className="text-sm text-ink/40">Chargement des statistiques...</p>
       ) : error ? (
         <div className="border border-red-200 bg-red-50 text-red-700 rounded-xl p-4 text-sm">

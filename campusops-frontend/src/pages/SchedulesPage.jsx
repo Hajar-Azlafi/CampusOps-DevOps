@@ -16,7 +16,7 @@ import { fetchSemesters } from '../api/semestersApi'
 import { fetchAcademicYears } from '../api/academicYearsApi'
 import { weekDayLabel } from '../constants/weekDays'
 import { sessionTypeLabel } from '../constants/sessionTypes'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import { usePagination } from '../hooks/usePagination'
 import { StatusBadge } from '../components/Badge'
 import ScheduleFormModal from '../components/ScheduleFormModal'
@@ -101,17 +101,25 @@ export default function SchedulesPage() {
     } finally {
       setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter, promotionFilter])
 
   useEffect(() => {
-    loadReferences()
-    loadSchedules()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      loadReferences()
+      loadSchedules()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadSchedules()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadSchedules()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, promotionFilter])
 
@@ -290,6 +298,7 @@ export default function SchedulesPage() {
       )}
 
       <ScheduleFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.schedule?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.schedule}

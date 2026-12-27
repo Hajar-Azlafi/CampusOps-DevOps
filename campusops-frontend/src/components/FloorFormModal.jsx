@@ -1,28 +1,23 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createFloor, updateFloor } from '../api/floorsApi'
 import { IconX } from './icons'
 
 const emptyForm = { nom: '', code: '', numero: 0, description: '', buildingId: '' }
 
 export default function FloorFormModal({ open, mode, initialData, buildings, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          code: initialData.code ?? '',
+          numero: initialData.numero ?? 0,
+          description: initialData.description ?? '',
+          buildingId: initialData.buildingId ?? '',
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        code: initialData.code ?? '',
-        numero: initialData.numero ?? 0,
-        description: initialData.description ?? '',
-        buildingId: initialData.buildingId ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

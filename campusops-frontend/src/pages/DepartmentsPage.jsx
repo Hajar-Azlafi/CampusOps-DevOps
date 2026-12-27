@@ -25,41 +25,55 @@ export default function DepartmentsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
 
-  const loadDepartments = useCallback(async () => {
+  const startLoading = () => {
     setLoading(true)
     setErrorMsg('')
-    try {
-      let data
-      if (keyword.trim()) {
-        data = await searchDepartments(keyword.trim())
-      } else {
-        data = await fetchDepartments({ actif: statusFilter === '' ? undefined : statusFilter === 'active' })
-      }
-      if (statusFilter && keyword.trim()) {
-        data = data.filter((d) => d.actif === (statusFilter === 'active'))
-      }
-      setDepartments(data)
-    } catch {
-      setErrorMsg('Impossible de charger la liste des départements')
-    } finally {
-      setLoading(false)
+  }
+
+  const fetchDepartmentsData = useCallback(async () => {
+    let data
+    if (keyword.trim()) {
+      data = await searchDepartments(keyword.trim())
+    } else {
+      data = await fetchDepartments({ actif: statusFilter === '' ? undefined : statusFilter === 'active' })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (statusFilter && keyword.trim()) {
+      data = data.filter((d) => d.actif === (statusFilter === 'active'))
+    }
+    return data
   }, [keyword, statusFilter])
 
   useEffect(() => {
-    loadDepartments()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    if (!keyword.trim()) loadDepartments()
+    if (keyword.trim()) return
+    fetchDepartmentsData()
+      .then((data) => {
+        setErrorMsg('')
+        setDepartments(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des départements'))
+      .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter])
+
+  const loadDepartments = () => {
+    startLoading()
+    fetchDepartmentsData()
+      .then((data) => {
+        setErrorMsg('')
+        setDepartments(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des départements'))
+      .finally(() => setLoading(false))
+  }
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     loadDepartments()
+  }
+
+  const handleStatusFilterChange = (e) => {
+    if (!keyword.trim()) startLoading()
+    setStatusFilter(e.target.value)
   }
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', department: null })
@@ -141,7 +155,7 @@ export default function DepartmentsPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={handleStatusFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les statuts</option>
@@ -218,6 +232,7 @@ export default function DepartmentsPage() {
       </div>
 
       <DepartmentFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.department?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.department}
@@ -237,6 +252,7 @@ export default function DepartmentsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le département"
         impactFn={getDepartmentDeletionImpact}

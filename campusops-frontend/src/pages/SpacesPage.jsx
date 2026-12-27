@@ -65,17 +65,25 @@ export default function SpacesPage() {
     } finally {
       setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter, buildingFilter, typeFilter])
 
   useEffect(() => {
-    loadBuildings()
-    loadSpaces()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      loadBuildings()
+      loadSpaces()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadSpaces()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadSpaces()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, buildingFilter, typeFilter])
 
@@ -289,6 +297,7 @@ export default function SpacesPage() {
       </div>
 
       <SpaceFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.space?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.space}
@@ -297,6 +306,7 @@ export default function SpacesPage() {
       />
 
       <SpaceEquipmentsModal
+        key={`${equipmentsModal.open}-${equipmentsModal.space?.id ?? ''}`}
         open={equipmentsModal.open}
         space={equipmentsModal.space}
         onClose={closeEquipments}
@@ -315,6 +325,7 @@ export default function SpacesPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="la salle"
         impactFn={getSpaceDeletionImpact}

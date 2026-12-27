@@ -33,7 +33,11 @@ export default function ImportSchedulesPage() {
   }, [])
 
   useEffect(() => {
-    loadHistory()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadHistory()
+    })
+    return () => { cancelled = true }
   }, [loadHistory])
 
   const handleFileSelect = (selected) => {

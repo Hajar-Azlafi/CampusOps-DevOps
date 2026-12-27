@@ -2,7 +2,7 @@ import { reservationTypeLabel } from '../constants/reservationTypes'
 import { reservationStatusLabel } from '../constants/reservationStatuses'
 import { reservationPriorityLabel } from '../constants/reservationPriorities'
 import { roleLabel } from '../constants/roles'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import { ReservationStatusBadge, PriorityBadge } from './Badge'
 import { IconX } from './icons'
 

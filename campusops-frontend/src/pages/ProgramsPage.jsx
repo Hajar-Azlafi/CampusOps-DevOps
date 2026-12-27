@@ -80,13 +80,22 @@ export default function ProgramsPage() {
   }, [keyword, departmentFilter, statusFilter])
 
   useEffect(() => {
-    loadReferentials()
-    loadPrograms()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      loadReferentials()
+      loadPrograms()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadPrograms()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadPrograms()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [departmentFilter, statusFilter])
 
@@ -299,6 +308,7 @@ export default function ProgramsPage() {
       </div>
 
       <ProgramFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.program?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.program}
@@ -320,6 +330,7 @@ export default function ProgramsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="la filière"
         impactFn={getProgramDeletionImpact}

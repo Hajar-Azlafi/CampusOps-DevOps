@@ -41,7 +41,11 @@ export default function LevelsPage() {
   }, [keyword])
 
   useEffect(() => {
-    loadLevels()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadLevels()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -148,6 +152,7 @@ export default function LevelsPage() {
       </div>
 
       <LevelFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.level?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.level}
@@ -156,6 +161,7 @@ export default function LevelsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le niveau"
         impactFn={getLevelDeletionImpact}

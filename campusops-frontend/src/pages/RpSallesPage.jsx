@@ -67,17 +67,25 @@ export default function RpSallesPage() {
     } finally {
       setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, buildingFilter, typeFilter])
 
   useEffect(() => {
-    loadBuildings()
-    loadSpaces()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      loadBuildings()
+      loadSpaces()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadSpaces()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadSpaces()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [buildingFilter, typeFilter])
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link, NavLink } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/contexts'
 import { roleLabel } from '../../constants/roles'
 import NotificationBell from '../NotificationBell'
 import ThemeToggle from '../ThemeToggle'

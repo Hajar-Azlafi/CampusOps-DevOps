@@ -104,20 +104,27 @@ export default function MesGroupesPage() {
     } finally {
       setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter, promotionFilter, selectedYearId])
 
   useEffect(() => {
-    loadYears()
-    loadPromotions()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      loadYears()
+      loadPromotions()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Recharge la liste des que l'annee est connue, puis a chaque changement
   // d'annee / de filtres (hors saisie de mot-cle, pilotee par le bouton).
   useEffect(() => {
-    if (!yearsInitialized) return
-    if (!keyword.trim()) loadGroups()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && yearsInitialized && !keyword.trim()) loadGroups()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [yearsInitialized, selectedYearId, statusFilter, promotionFilter])
 
@@ -325,6 +332,7 @@ export default function MesGroupesPage() {
       </div>
 
       <GroupFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.group?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.group}

@@ -30,18 +30,12 @@ export default function FloorsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
 
-  const loadBuildings = useCallback(async () => {
-    try {
-      const data = await fetchBuildings()
-      setBuildings(data)
-    } catch {
-      // silencieux : le filtre reste vide
-    }
-  }, [])
-
-  const loadFloors = useCallback(async () => {
+  const startLoading = () => {
     setLoading(true)
     setErrorMsg('')
+  }
+
+  const fetchFloorsData = useCallback(async () => {
     try {
       let data
       if (keyword.trim()) {
@@ -57,29 +51,49 @@ export default function FloorsPage() {
       if (statusFilter && (keyword.trim() || buildingFilter)) {
         data = data.filter((f) => f.actif === (statusFilter === 'active'))
       }
-      setFloors(data)
+      return data
     } catch {
-      setErrorMsg('Impossible de charger la liste des étages')
-    } finally {
-      setLoading(false)
+      throw new Error('Impossible de charger la liste des étages')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter, buildingFilter])
 
   useEffect(() => {
-    loadBuildings()
-    loadFloors()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    fetchBuildings()
+      .then(setBuildings)
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadFloors()
+    if (keyword.trim()) return
+    fetchFloorsData()
+      .then((data) => {
+        setErrorMsg('')
+        setFloors(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des étages'))
+      .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, buildingFilter])
+
+  const loadFloors = () => {
+    startLoading()
+    fetchFloorsData()
+      .then((data) => {
+        setErrorMsg('')
+        setFloors(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des étages'))
+      .finally(() => setLoading(false))
+  }
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     loadFloors()
+  }
+
+  const handleFilterChange = (setter) => (e) => {
+    if (!keyword.trim()) startLoading()
+    setter(e.target.value)
   }
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', floor: null })
@@ -161,7 +175,7 @@ export default function FloorsPage() {
 
         <select
           value={buildingFilter}
-          onChange={(e) => setBuildingFilter(e.target.value)}
+          onChange={handleFilterChange(setBuildingFilter)}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les bâtiments</option>
@@ -172,7 +186,7 @@ export default function FloorsPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={handleFilterChange(setStatusFilter)}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les statuts</option>
@@ -253,6 +267,7 @@ export default function FloorsPage() {
       </div>
 
       <FloorFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.floor?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.floor}
@@ -273,6 +288,7 @@ export default function FloorsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="l'étage"
         impactFn={getFloorDeletionImpact}

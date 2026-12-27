@@ -1,20 +1,14 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { useState } from 'react'
 import axiosClient from '../api/axiosClient'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './contexts'
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
+  const [user, setUser] = useState(() => {
     const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
     const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-    if (storedUser && token) {
-      setUser(JSON.parse(storedUser))
-    }
-    setLoading(false)
-  }, [])
+    return storedUser && token ? JSON.parse(storedUser) : null
+  })
+  const loading = false
 
   const login = async (email, password, remember = true) => {
     const response = await axiosClient.post('/auth/login', { email, password })
@@ -58,12 +52,4 @@ export function AuthProvider({ children }) {
   const value = { user, isAuthenticated: !!user, loading, login, logout, markPasswordChanged }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error("useAuth doit etre utilise a l'interieur d'un AuthProvider")
-  }
-  return context
 }

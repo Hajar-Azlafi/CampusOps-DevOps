@@ -45,14 +45,17 @@ export default function ModulesPage() {
   const filterLevelId = filterProgram?.levelId ?? null
 
   useEffect(() => {
-    if (!filters.programId || !filterLevelId) {
-      setSemesters([])
-      return
-    }
     let cancelled = false
-    fetchSemesters({ levelId: filterLevelId })
-      .then((data) => { if (!cancelled) setSemesters(data || []) })
-      .catch(() => { if (!cancelled) setSemesters([]) })
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      if (!filters.programId || !filterLevelId) {
+        setSemesters([])
+        return
+      }
+      fetchSemesters({ levelId: filterLevelId })
+        .then((data) => { if (!cancelled) setSemesters(data || []) })
+        .catch(() => { if (!cancelled) setSemesters([]) })
+    })
     return () => { cancelled = true }
   }, [filters.programId, filterLevelId])
 
@@ -75,7 +78,11 @@ export default function ModulesPage() {
   }, [filters.programId, filters.semesterId, filters.statut])
 
   useEffect(() => {
-    loadModules()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadModules()
+    })
+    return () => { cancelled = true }
   }, [loadModules])
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', entity: null })
@@ -261,6 +268,7 @@ export default function ModulesPage() {
       </div>
 
       <ModuleFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.entity?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.entity}
@@ -280,6 +288,7 @@ export default function ModulesPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le module"
         impactFn={getModuleDeletionImpact}

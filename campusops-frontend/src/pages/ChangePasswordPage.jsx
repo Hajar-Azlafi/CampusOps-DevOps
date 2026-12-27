@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import axiosClient from '../api/axiosClient'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/contexts'
 import { IconLock, IconEye, IconEyeOff } from '../components/icons'
 
 function PasswordField({ id, label, value, onChange, show, onToggleShow, autoComplete }) {

@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchOccupations, deleteOccupation } from '../../api/occupationsApi'
-import { useAcademicYear } from '../../context/AcademicYearContext'
-import { useSettings } from '../../context/SettingsContext'
+import { useAcademicYear } from '../../context/contexts'
+import { useSettings } from '../../context/contexts'
 import { usePagination } from '../../hooks/usePagination'
 import {
   OCCUPATION_CATEGORIES,
@@ -112,14 +112,12 @@ export default function OccupationsTab({ categorie }) {
   }, [categorie, config.loadError])
 
   useEffect(() => {
-    loadOccupations()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadOccupations()
+    })
+    return () => { cancelled = true }
   }, [loadOccupations])
-
-  // Changer d'onglet réinitialise les filtres : ils ne portent pas sur les mêmes
-  // valeurs d'une catégorie à l'autre.
-  useEffect(() => {
-    setFilters({ type: '', programId: '', date: '' })
-  }, [categorie])
 
   const options = useMemo(() => ({
     types: distinctOptions(occupations, 'type', 'typeLibelle'),
@@ -152,10 +150,14 @@ export default function OccupationsTab({ categorie }) {
 
   const { pageAffichee, totalPages, pageItems, afficher } = usePagination(filtered, page)
 
-  useEffect(() => { setPage(1) }, [filters])
-
-  const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
-  const resetFilters = () => setFilters({ type: '', programId: '', date: '' })
+  const setFilter = (key, value) => {
+    setFilters((f) => ({ ...f, [key]: value }))
+    setPage(1)
+  }
+  const resetFilters = () => {
+    setFilters({ type: '', programId: '', date: '' })
+    setPage(1)
+  }
   const hasActiveFilter = Object.values(filters).some((v) => v)
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', entity: null })
@@ -341,6 +343,7 @@ export default function OccupationsTab({ categorie }) {
       )}
 
       <OccupationFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.entity?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         categorie={categorie}

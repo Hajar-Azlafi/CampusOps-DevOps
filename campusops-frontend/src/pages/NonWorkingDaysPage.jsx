@@ -9,7 +9,7 @@ import { nonWorkingDayTypeLabel } from '../constants/nonWorkingDayTypes'
 import { StatusBadge } from '../components/Badge'
 import NonWorkingDayFormModal from '../components/NonWorkingDayFormModal'
 import ConfirmDialog from '../components/ConfirmDialog'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import { IconCalendar, IconAlertTriangle } from '../components/icons'
 
 // Administration du calendrier des jours non ouvrables (§4, §5).
@@ -69,8 +69,16 @@ export default function NonWorkingDaysPage() {
   }, [actifFilter])
 
   useEffect(() => {
-    loadDays()
-  }, [loadDays])
+    fetchNonWorkingDays({ actif: actifFilter })
+      .then((data) => {
+        const list = Array.isArray(data) ? data : []
+        list.sort((a, b) => (a.dateDebut || '').localeCompare(b.dateDebut || ''))
+        setDays(list)
+        setErrorMsg('')
+      })
+      .catch(() => setErrorMsg('Impossible de charger le calendrier des jours non ouvrables'))
+      .finally(() => setLoading(false))
+  }, [actifFilter])
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', day: null })
   const openEdit = (day) => setFormModal({ open: true, mode: 'edit', day })
@@ -163,7 +171,11 @@ export default function NonWorkingDaysPage() {
             <label className="block text-xs font-medium text-ink/50 mb-1.5">Statut</label>
             <select
               value={actifFilter}
-              onChange={(e) => setActifFilter(e.target.value)}
+              onChange={(e) => {
+                setLoading(true)
+                setErrorMsg('')
+                setActifFilter(e.target.value)
+              }}
               className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
             >
               <option value="">Tous</option>
@@ -266,6 +278,7 @@ export default function NonWorkingDaysPage() {
       </div>
 
       <NonWorkingDayFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.day?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.day}

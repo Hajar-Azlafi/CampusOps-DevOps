@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchAuditLogs, searchAuditLogs } from '../api/auditApi'
 import { fetchUsers } from '../api/usersApi'
-import { useAuth } from '../context/AuthContext'
-import { useAcademicYear } from '../context/AcademicYearContext'
-import { useSettings } from '../context/SettingsContext'
+import { useAuth } from '../context/contexts'
+import { useAcademicYear } from '../context/contexts'
+import { useSettings } from '../context/contexts'
 import { usePagination } from '../hooks/usePagination'
 import { AUDIT_ACTIONS, auditActionLabel } from '../constants/auditActions'
 import { AuditActionBadge } from '../components/Badge'
@@ -67,12 +67,20 @@ export default function AuditPage() {
   }, [userFilter, actionFilter, moduleFilter, startDate, endDate, selectedYearId])
 
   useEffect(() => {
-    loadUsers()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadUsers()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    loadLogs()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadLogs()
+    })
+    return () => { cancelled = true }
   }, [loadLogs])
 
   const modules = useMemo(

@@ -1,8 +1,8 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyReservations } from '../api/reservationsApi'
 import { reservationStatusLabel } from '../constants/reservationStatuses'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import { ReservationStatusBadge } from '../components/Badge'
 import MyReservationDetailsModal from '../components/MyReservationDetailsModal'
 import { IconSearchLocation, IconClock, IconCheckCircle, IconFileText } from '../components/icons'
@@ -77,21 +77,15 @@ export default function RpDemandesPage() {
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setErrorMsg('')
-    try {
-      setReservations(await getMyReservations())
-    } catch {
-      setErrorMsg('Impossible de charger vos demandes pour le moment')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
-    load()
-  }, [load])
+    getMyReservations()
+      .then((data) => {
+        setReservations(data)
+        setErrorMsg('')
+      })
+      .catch(() => setErrorMsg('Impossible de charger vos demandes pour le moment'))
+      .finally(() => setLoading(false))
+  }, [])
 
   const pending = reservations.filter((r) => r.statut === 'PENDING').length
   const approved = reservations.filter((r) => r.statut === 'APPROVED').length

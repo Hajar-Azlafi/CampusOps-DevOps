@@ -39,16 +39,23 @@ export default function BuildingsPage() {
     } finally {
       setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter])
 
   useEffect(() => {
-    loadBuildings()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadBuildings()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadBuildings()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadBuildings()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter])
 
@@ -215,6 +222,7 @@ export default function BuildingsPage() {
       </div>
 
       <BuildingFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.building?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.building}
@@ -234,6 +242,7 @@ export default function BuildingsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le bâtiment"
         impactFn={getBuildingDeletionImpact}

@@ -1,5 +1,5 @@
-import { useAcademicYear } from '../../context/AcademicYearContext'
-import { useAuth } from '../../context/AuthContext'
+import { useAcademicYear } from '../../context/contexts'
+import { useAuth } from '../../context/contexts'
 
 // Roles disposant de pages annuelles (reservations, EDT, examens, groupes,
 // rapports...). Le selecteur ne change que le CONTEXTE DE CONSULTATION ; il ne

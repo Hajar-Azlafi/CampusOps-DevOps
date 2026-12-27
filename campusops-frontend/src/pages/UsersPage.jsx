@@ -62,12 +62,20 @@ export default function UsersPage() {
   }, [])
 
   useEffect(() => {
-    loadUsers()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadUsers()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadUsers()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadUsers()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roleFilter, departmentFilter, statusFilter])
 
@@ -273,6 +281,7 @@ export default function UsersPage() {
       </div>
 
       <UserFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.user?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.user}
@@ -293,6 +302,7 @@ export default function UsersPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le compte"
         getLabel={(u) => `${u?.firstName ?? ''} ${u?.lastName ?? ''}`.trim() || u?.email}

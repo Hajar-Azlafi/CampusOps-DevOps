@@ -30,7 +30,20 @@ const emptyForm = {
 }
 
 export default function ExamenFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          promotionId: initialData.promotionId != null ? String(initialData.promotionId) : '',
+          moduleId: initialData.moduleId != null ? String(initialData.moduleId) : '',
+          groupId: initialData.groupId != null ? String(initialData.groupId) : '',
+          sessionId: initialData.sessionId != null ? String(initialData.sessionId) : '',
+          date: initialData.date ?? '',
+          timeSlotId: initialData.timeSlotId != null ? String(initialData.timeSlotId) : '',
+          spaceId: initialData.spaceId != null ? String(initialData.spaceId) : '',
+          commentaire: initialData.commentaire ?? '',
+        }
+      : emptyForm,
+  )
   const [promotions, setPromotions] = useState([])
   const [sessions, setSessions] = useState([])
   const [timeSlots, setTimeSlots] = useState([])
@@ -38,8 +51,8 @@ export default function ExamenFormModal({ open, mode, initialData, onClose, onSu
   const [modules, setModules] = useState([])
   const [currentSemesterIds, setCurrentSemesterIds] = useState(() => new Set())
   const [groups, setGroups] = useState([])
-  const [loadingRefs, setLoadingRefs] = useState(false)
-  const [loadingDeps, setLoadingDeps] = useState(false)
+  const [loadingRefs, setLoadingRefs] = useState(Boolean(open))
+  const [loadingDeps, setLoadingDeps] = useState(Boolean(open && form.promotionId))
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -47,7 +60,6 @@ export default function ExamenFormModal({ open, mode, initialData, onClose, onSu
   useEffect(() => {
     if (!open) return
     let cancelled = false
-    setLoadingRefs(true)
     Promise.all([
       fetchPromotions({ actif: true }),
       fetchSessions({ actif: true }),
@@ -76,14 +88,10 @@ export default function ExamenFormModal({ open, mode, initialData, onClose, onSu
   // Dépend aussi de `promotions` : en édition, la promotion est fixée avant que
   // la liste n'arrive, il faut donc relancer une fois la filière connue.
   useEffect(() => {
-    if (!open || !form.promotionId) {
-      setModules([]); setGroups([])
-      return
-    }
+    if (!open || !form.promotionId) return
     const promo = promotions.find((p) => String(p.id) === String(form.promotionId))
     if (!promo) return
     let cancelled = false
-    setLoadingDeps(true)
     Promise.all([
       fetchModules({ programId: promo.programId, actif: true }),
       getGroupsByPromotion(promo.id),
@@ -101,24 +109,6 @@ export default function ExamenFormModal({ open, mode, initialData, onClose, onSu
     return () => { cancelled = true }
   }, [open, form.promotionId, promotions])
 
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        promotionId: initialData.promotionId != null ? String(initialData.promotionId) : '',
-        moduleId: initialData.moduleId != null ? String(initialData.moduleId) : '',
-        groupId: initialData.groupId != null ? String(initialData.groupId) : '',
-        sessionId: initialData.sessionId != null ? String(initialData.sessionId) : '',
-        date: initialData.date ?? '',
-        timeSlotId: initialData.timeSlotId != null ? String(initialData.timeSlotId) : '',
-        spaceId: initialData.spaceId != null ? String(initialData.spaceId) : '',
-        commentaire: initialData.commentaire ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
-
   if (!open) return null
 
   // Un examen ne se programme que dans un semestre COURANT : on ne propose donc
@@ -128,11 +118,14 @@ export default function ExamenFormModal({ open, mode, initialData, onClose, onSu
   // (référentiel non chargé), on n'applique pas le filtre (repli non bloquant ;
   // le backend valide de toute façon la période).
   const visibleModules =
-    currentSemesterIds.size > 0
+    !form.promotionId
+      ? []
+      : currentSemesterIds.size > 0
       ? modules.filter(
           (m) => currentSemesterIds.has(m.semesterId) || String(m.id) === String(form.moduleId),
         )
       : modules
+  const visibleGroups = form.promotionId ? groups : []
 
   const noModules = !!form.promotionId && !loadingDeps && visibleModules.length === 0
   const modulesFilteredOut =
@@ -140,6 +133,7 @@ export default function ExamenFormModal({ open, mode, initialData, onClose, onSu
 
   const handleChange = (field) => (e) => {
     const value = e.target.value
+    if (field === 'promotionId') setLoadingDeps(Boolean(value))
     setForm((f) => {
       const next = { ...f, [field]: value }
       // Changer de promotion invalide le module (filière différente) et le
@@ -260,7 +254,7 @@ export default function ExamenFormModal({ open, mode, initialData, onClose, onSu
                 className={inputClass}
               >
                 <option value="">Toute la promotion</option>
-                {groups.map((g) => <option key={g.id} value={g.id}>{g.nom}</option>)}
+                {visibleGroups.map((g) => <option key={g.id} value={g.id}>{g.nom}</option>)}
               </select>
             </div>
           </div>

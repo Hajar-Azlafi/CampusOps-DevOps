@@ -72,7 +72,23 @@ export default function OccupationFormModal({
   const types = useMemo(() => occupationTypesOf(categorie), [categorie])
   const programRequired = categorie === OCCUPATION_CATEGORIES.SOUTENANCE
 
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          type: initialData.type ?? '',
+          intitule: initialData.intitule ?? '',
+          spaceId: initialData.spaceId ?? '',
+          date: initialData.date ?? '',
+          heureDebut: (initialData.heureDebut ?? '').slice(0, 5),
+          heureFin: (initialData.heureFin ?? '').slice(0, 5),
+          programId: initialData.programId ?? '',
+          promotionId: initialData.promotionId ?? '',
+          groupId: initialData.groupId ?? '',
+          responsable: initialData.responsable ?? '',
+          commentaire: initialData.commentaire ?? '',
+        }
+      : { ...emptyForm, type: types.length === 1 ? types[0].value : '' },
+  )
   const [spaces, setSpaces] = useState([])
   const [programs, setPrograms] = useState([])
   const [promotions, setPromotions] = useState([])
@@ -80,8 +96,8 @@ export default function OccupationFormModal({
   const [bounds, setBounds] = useState({
     opening: OPENING_TIME, closing: CLOSING_TIME, minSlotMinutes: MIN_SLOT_MINUTES,
   })
-  const [loadingRefs, setLoadingRefs] = useState(false)
-  const [loadingGroups, setLoadingGroups] = useState(false)
+  const [loadingRefs, setLoadingRefs] = useState(Boolean(open))
+  const [loadingGroups, setLoadingGroups] = useState(Boolean(open && initialData?.promotionId))
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -91,7 +107,6 @@ export default function OccupationFormModal({
   useEffect(() => {
     if (!open) return
     let cancelled = false
-    setLoadingRefs(true)
     Promise.all([
       fetchSpaces({ actif: true }),
       fetchPrograms({ actif: true }),
@@ -123,12 +138,8 @@ export default function OccupationFormModal({
 
   // Groupes de la promotion choisie (audience facultative, la plus fine).
   useEffect(() => {
-    if (!open || !form.promotionId) {
-      setGroups([])
-      return
-    }
+    if (!open || !form.promotionId) return
     let cancelled = false
-    setLoadingGroups(true)
     getGroupsByPromotion(form.promotionId)
       .then((grps) => { if (!cancelled) setGroups(grps || []) })
       .catch(() => { if (!cancelled) setGroups([]) })
@@ -136,35 +147,13 @@ export default function OccupationFormModal({
     return () => { cancelled = true }
   }, [open, form.promotionId])
 
-  // Hydratation : en modification on repart de l'occupation existante, en
-  // création d'un formulaire vierge dont seul le type est présélectionné quand
-  // la catégorie n'en propose qu'un (cas des soutenances).
-  useEffect(() => {
-    if (!open) return
-    if (mode === 'edit' && initialData) {
-      setForm({
-        type: initialData.type ?? '',
-        intitule: initialData.intitule ?? '',
-        spaceId: initialData.spaceId ?? '',
-        date: initialData.date ?? '',
-        heureDebut: (initialData.heureDebut ?? '').slice(0, 5),
-        heureFin: (initialData.heureFin ?? '').slice(0, 5),
-        programId: initialData.programId ?? '',
-        promotionId: initialData.promotionId ?? '',
-        groupId: initialData.groupId ?? '',
-        responsable: initialData.responsable ?? '',
-        commentaire: initialData.commentaire ?? '',
-      })
-    } else {
-      setForm({ ...emptyForm, type: types.length === 1 ? types[0].value : '' })
-    }
-    setError('')
-  }, [open, mode, initialData, types])
-
   if (!open) return null
+  const visibleGroups = form.promotionId ? groups : []
 
   const handleChange = (field) => (e) => {
     const value = e.target.value
+    if (field === 'programId') setLoadingGroups(false)
+    if (field === 'promotionId') setLoadingGroups(Boolean(value))
     setForm((f) => {
       const next = { ...f, [field]: value }
       // Changer de filière invalide la promotion (donc le groupe) ; changer de
@@ -469,7 +458,7 @@ export default function OccupationFormModal({
                       ? 'Chargement...'
                       : 'Toute la promotion'}
                 </option>
-                {groups.map((g) => (
+                {visibleGroups.map((g) => (
                   <option key={g.id} value={g.id}>{g.nom}</option>
                 ))}
               </select>

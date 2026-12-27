@@ -1,26 +1,21 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createTimeSlot, updateTimeSlot } from '../api/timeSlotsApi'
 import { IconX } from './icons'
 
 const emptyForm = { nom: '', heureDebut: '', heureFin: '' }
 
 export default function TimeSlotFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          heureDebut: initialData.heureDebut ?? '',
+          heureFin: initialData.heureFin ?? '',
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        heureDebut: initialData.heureDebut ?? '',
-        heureFin: initialData.heureFin ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

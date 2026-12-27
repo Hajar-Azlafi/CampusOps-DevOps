@@ -8,8 +8,8 @@ import {
   deleteTimetable,
 } from '../api/timetablesApi'
 import { TIMETABLE_STATUSES, timetableStatusLabel } from '../constants/timetableStatuses'
-import { useAcademicYear } from '../context/AcademicYearContext'
-import { useSettings } from '../context/SettingsContext'
+import { useAcademicYear } from '../context/contexts'
+import { useSettings } from '../context/contexts'
 import { usePagination } from '../hooks/usePagination'
 import { TimetableStatusBadge } from '../components/Badge'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -62,7 +62,11 @@ export default function TimetablesPage() {
   }, [selectedYearId])
 
   useEffect(() => {
-    loadTimetables()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) loadTimetables()
+    })
+    return () => { cancelled = true }
   }, [loadTimetables])
 
   // Listes d'options de filtre (dérivées du résultat scopé).
@@ -85,13 +89,17 @@ export default function TimetablesPage() {
 
   const { pageAffichee, totalPages, pageItems, afficher } = usePagination(filtered, page)
 
-  useEffect(() => { setPage(1) }, [filters])
-
-  const setFilter = (key, value) => setFilters((f) => ({ ...f, [key]: value }))
-  const resetFilters = () => setFilters({
-    academicYearId: '', programId: '', levelId: '',
-    groupId: '', semesterId: '', statut: '',
-  })
+  const setFilter = (key, value) => {
+    setPage(1)
+    setFilters((f) => ({ ...f, [key]: value }))
+  }
+  const resetFilters = () => {
+    setPage(1)
+    setFilters({
+      academicYearId: '', programId: '', levelId: '',
+      groupId: '', semesterId: '', statut: '',
+    })
+  }
   const hasActiveFilter = Object.values(filters).some((v) => v)
 
   const runStatusAction = async (timetable, action) => {

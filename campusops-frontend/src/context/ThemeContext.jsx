@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ThemeContext } from './contexts'
 
 /**
  * Gestion globale du thème clair / sombre.
@@ -16,8 +17,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const STORAGE_KEY = 'campusops.theme'
 const DARK = 'dark'
 const LIGHT = 'light'
-
-const ThemeContext = createContext(null)
 
 function readStoredTheme() {
   try {
@@ -117,10 +116,4 @@ export function ThemeProvider({ children }) {
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-}
-
-export function useTheme() {
-  const context = useContext(ThemeContext)
-  if (!context) throw new Error('useTheme doit être utilisé dans un ThemeProvider')
-  return context
 }

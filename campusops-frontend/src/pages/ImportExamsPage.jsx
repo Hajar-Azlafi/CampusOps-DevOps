@@ -11,7 +11,7 @@ import {
   confirmExamImport,
 } from '../api/examImportApi'
 import { downloadBlob } from '../utils/downloadBlob'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import {
   IconUpload,
   IconFileSpreadsheet,
@@ -152,15 +152,20 @@ export default function ImportExamsPage() {
   // Auto-sélection du semestre dès qu'un seul est proposé ; purge si la
   // sélection courante n'est plus valide.
   useEffect(() => {
-    if (filteredSemesters.length === 1) {
-      const only = String(filteredSemesters[0].id)
-      if (context.semesterId !== only) setContext((c) => ({ ...c, semesterId: only }))
-    } else if (
-      context.semesterId &&
-      !filteredSemesters.some((s) => String(s.id) === context.semesterId)
-    ) {
-      setContext((c) => ({ ...c, semesterId: '' }))
-    }
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      if (filteredSemesters.length === 1) {
+        const only = String(filteredSemesters[0].id)
+        if (context.semesterId !== only) setContext((c) => ({ ...c, semesterId: only }))
+      } else if (
+        context.semesterId &&
+        !filteredSemesters.some((s) => String(s.id) === context.semesterId)
+      ) {
+        setContext((c) => ({ ...c, semesterId: '' }))
+      }
+    })
+    return () => { cancelled = true }
   }, [filteredSemesters, context.semesterId])
 
   const contextComplete = useMemo(

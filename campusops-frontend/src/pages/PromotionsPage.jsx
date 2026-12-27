@@ -80,17 +80,25 @@ export default function PromotionsPage() {
     } finally {
       setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter, programFilter, yearFilter])
 
   useEffect(() => {
-    loadParents()
-    loadPromotions()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      loadParents()
+      loadPromotions()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadPromotions()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadPromotions()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, programFilter, yearFilter])
 
@@ -278,6 +286,7 @@ export default function PromotionsPage() {
       </div>
 
       <PromotionFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.promotion?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.promotion}
@@ -300,6 +309,7 @@ export default function PromotionsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="la promotion"
         impactFn={getPromotionDeletionImpact}

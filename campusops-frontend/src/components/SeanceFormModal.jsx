@@ -36,10 +36,23 @@ export default function SeanceFormModal({
   onClose,
   onSuccess,
 }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          jour: initialData.jour ?? '',
+          timeSlotId: initialData.timeSlotId ?? '',
+          typeSeanceId: initialData.typeSeanceId != null ? String(initialData.typeSeanceId) : '',
+          typePresence: initialData.typePresence ?? 'PRESENTIEL',
+          spaceId: initialData.spaceId ?? '',
+          enseignant: initialData.enseignant ?? '',
+          moduleId: initialData.moduleId != null ? String(initialData.moduleId) : '',
+          commentaire: initialData.commentaire ?? '',
+        }
+      : emptyForm,
+  )
   const [modules, setModules] = useState([])
   const [seanceTypes, setSeanceTypes] = useState([])
-  const [loadingRefs, setLoadingRefs] = useState(false)
+  const [loadingRefs, setLoadingRefs] = useState(Boolean(open))
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -48,7 +61,6 @@ export default function SeanceFormModal({
   useEffect(() => {
     if (!open || !timetable) return
     let cancelled = false
-    setLoadingRefs(true)
     Promise.all([
       fetchModules({ programId: timetable.programId, semesterId: timetable.semesterId, actif: true }),
       fetchSeanceTypes({ actif: true }),
@@ -66,24 +78,6 @@ export default function SeanceFormModal({
       .finally(() => { if (!cancelled) setLoadingRefs(false) })
     return () => { cancelled = true }
   }, [open, timetable])
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        jour: initialData.jour ?? '',
-        timeSlotId: initialData.timeSlotId ?? '',
-        typeSeanceId: initialData.typeSeanceId != null ? String(initialData.typeSeanceId) : '',
-        typePresence: initialData.typePresence ?? 'PRESENTIEL',
-        spaceId: initialData.spaceId ?? '',
-        enseignant: initialData.enseignant ?? '',
-        moduleId: initialData.moduleId != null ? String(initialData.moduleId) : '',
-        commentaire: initialData.commentaire ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open || !timetable) return null
 

@@ -1,29 +1,24 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createPromotion, updatePromotion } from '../api/promotionsApi'
 import { IconX } from './icons'
 
 const emptyForm = { nom: '', programId: '', levelId: '', academicYearId: '' }
 
 export default function PromotionFormModal({ open, mode, initialData, programs, levels, academicYears, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
-  const [error, setError] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
+  const [form, setForm] = useState(() => {
     if (mode === 'edit' && initialData) {
-      setForm({
+      return {
         nom: initialData.nom ?? '',
         programId: initialData.programId ?? '',
         levelId: initialData.levelId ?? '',
         academicYearId: initialData.academicYearId ?? '',
-      })
-    } else {
-      // En création, on cible par défaut l'année universitaire active.
-      const activeYear = (academicYears || []).find((y) => y.actif)
-      setForm({ ...emptyForm, academicYearId: activeYear ? activeYear.id : '' })
+      }
     }
-    setError('')
-  }, [open, mode, initialData, academicYears])
+    const activeYear = (academicYears || []).find((y) => y.actif)
+    return { ...emptyForm, academicYearId: activeYear ? activeYear.id : '' }
+  })
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   if (!open) return null
 
