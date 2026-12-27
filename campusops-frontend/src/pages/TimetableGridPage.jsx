@@ -8,7 +8,7 @@ import { TimetableStatusBadge } from '../components/Badge'
 import { timetableStatusLabel } from '../constants/timetableStatuses'
 import { sessionTypeLabel } from '../constants/sessionTypes'
 import { presenceTypeLabel } from '../constants/presenceTypes'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import SeanceFormModal from '../components/SeanceFormModal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { IconArrowRight, IconDownload } from '../components/icons'
@@ -92,7 +92,13 @@ export default function TimetableGridPage() {
     }
   }, [id])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) load()
+    })
+    return () => { cancelled = true }
+  }, [load])
 
   // Référentiels pour la modale de séance (chargés une fois, silencieux si échec).
   useEffect(() => {
@@ -339,6 +345,7 @@ export default function TimetableGridPage() {
       )}
 
       <SeanceFormModal
+        key={`${seanceModal.open}-${seanceModal.mode}-${seanceModal.data?.id ?? ''}`}
         open={seanceModal.open}
         mode={seanceModal.mode}
         initialData={seanceModal.data}

@@ -12,7 +12,7 @@ import { StatusBadge } from '../components/Badge'
 import AcademicYearFormModal from '../components/AcademicYearFormModal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import DeleteDialog from '../components/DeleteDialog'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 
 export default function AcademicYearsPage() {
   // Format de date de l'établissement (Paramètres > Affichage, §10). Les bornes
@@ -31,9 +31,12 @@ export default function AcademicYearsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
 
-  const loadYears = useCallback(async () => {
+  const startLoading = () => {
     setLoading(true)
     setErrorMsg('')
+  }
+
+  const fetchYearsData = useCallback(async () => {
     try {
       let data
       if (keyword.trim()) {
@@ -44,28 +47,43 @@ export default function AcademicYearsPage() {
       if (statusFilter && keyword.trim()) {
         data = data.filter((y) => y.actif === (statusFilter === 'active'))
       }
-      setYears(data)
+      return data
     } catch {
-      setErrorMsg('Impossible de charger la liste des années universitaires')
-    } finally {
-      setLoading(false)
+      throw new Error('Impossible de charger la liste des années universitaires')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter])
 
   useEffect(() => {
-    loadYears()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    if (!keyword.trim()) loadYears()
+    if (keyword.trim()) return
+    fetchYearsData()
+      .then((data) => {
+        setErrorMsg('')
+        setYears(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des années universitaires'))
+      .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter])
+
+  const loadYears = () => {
+    startLoading()
+    fetchYearsData()
+      .then((data) => {
+        setErrorMsg('')
+        setYears(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des années universitaires'))
+      .finally(() => setLoading(false))
+  }
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     loadYears()
+  }
+
+  const handleStatusFilterChange = (e) => {
+    if (!keyword.trim()) startLoading()
+    setStatusFilter(e.target.value)
   }
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', year: null })
@@ -188,7 +206,7 @@ export default function AcademicYearsPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={handleStatusFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les statuts</option>
@@ -263,6 +281,7 @@ export default function AcademicYearsPage() {
       </div>
 
       <AcademicYearFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.year?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.year}
@@ -282,6 +301,7 @@ export default function AcademicYearsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="l'année universitaire"
         impactFn={getAcademicYearDeletionImpact}

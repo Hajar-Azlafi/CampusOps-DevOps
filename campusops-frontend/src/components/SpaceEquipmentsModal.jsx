@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import {
   fetchEquipments,
   getSpaceEquipments,
@@ -11,39 +11,39 @@ export default function SpaceEquipmentsModal({ open, space, onClose, onSuccess }
   const [allEquipments, setAllEquipments] = useState([])
   const [selectedIds, setSelectedIds] = useState(new Set())
   const [initialIds, setInitialIds] = useState(new Set())
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(Boolean(open))
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!space) return
-    setLoading(true)
-    setError('')
-    try {
-      const [catalog, assigned] = await Promise.all([
-        fetchEquipments({ actif: true }),
-        getSpaceEquipments(space.id),
-      ])
-      const assignedIds = new Set(assigned.map((e) => e.id))
-      // Inclure les equipements deja associes meme s'ils sont inactifs
-      const merged = [...catalog]
-      assigned.forEach((e) => {
-        if (!merged.some((m) => m.id === e.id)) merged.push(e)
-      })
-      merged.sort((a, b) => a.nom.localeCompare(b.nom))
-      setAllEquipments(merged)
-      setSelectedIds(new Set(assignedIds))
-      setInitialIds(new Set(assignedIds))
-    } catch {
-      setError('Impossible de charger les équipements')
-    } finally {
-      setLoading(false)
-    }
-  }, [space])
-
   useEffect(() => {
-    if (open) load()
-  }, [open, load])
+    if (!open || !space) return
+    let cancelled = false
+    Promise.all([
+      fetchEquipments({ actif: true }),
+      getSpaceEquipments(space.id),
+    ])
+      .then(([catalog, assigned]) => {
+        if (cancelled) return
+        const assignedIds = new Set(assigned.map((e) => e.id))
+        // Inclure les equipements deja associes meme s'ils sont inactifs
+        const merged = [...catalog]
+        assigned.forEach((e) => {
+          if (!merged.some((m) => m.id === e.id)) merged.push(e)
+        })
+        merged.sort((a, b) => a.nom.localeCompare(b.nom))
+        setAllEquipments(merged)
+        setSelectedIds(new Set(assignedIds))
+        setInitialIds(new Set(assignedIds))
+        setError('')
+      })
+      .catch(() => {
+        if (!cancelled) setError('Impossible de charger les équipements')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [open, space])
 
   if (!open) return null
 

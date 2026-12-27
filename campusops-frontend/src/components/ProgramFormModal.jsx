@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createProgram, updateProgram } from '../api/programsApi'
 import { typeFormationLabel } from '../constants/formation'
 import { IconX } from './icons'
@@ -6,24 +6,19 @@ import { IconX } from './icons'
 const emptyForm = { nom: '', code: '', description: '', departmentId: '', levelId: '' }
 
 export default function ProgramFormModal({ open, mode, initialData, departments, levels = [], onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          code: initialData.code ?? '',
+          description: initialData.description ?? '',
+          departmentId: initialData.departmentId ?? '',
+          levelId: initialData.levelId ?? '',
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        code: initialData.code ?? '',
-        description: initialData.description ?? '',
-        departmentId: initialData.departmentId ?? '',
-        levelId: initialData.levelId ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

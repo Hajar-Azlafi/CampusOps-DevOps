@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   fetchUnreadNotifications,
@@ -7,7 +7,7 @@ import {
   markAllNotificationsAsRead,
 } from '../api/notificationsApi'
 import { notificationTypeLabel } from '../constants/notificationTypes'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import { NotificationTypeBadge } from './Badge'
 import { IconBell } from './icons'
 
@@ -27,37 +27,40 @@ export default function NotificationBell({ variant = 'light' }) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
 
-  const loadCount = useCallback(async () => {
-    try {
-      const data = await countUnreadNotifications()
-      setUnreadCount(data.count ?? 0)
-    } catch {
-      // silencieux : le compteur n'est pas bloquant
-    }
-  }, [])
-
-  const loadUnread = useCallback(async () => {
-    setLoading(true)
-    try {
-      const data = await fetchUnreadNotifications()
-      setItems(data.slice(0, PREVIEW_SIZE))
-      setUnreadCount(data.length)
-    } catch {
-      setItems([])
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
-    loadCount()
-    const timer = setInterval(loadCount, POLL_INTERVAL_MS)
+    countUnreadNotifications()
+      .then((data) => setUnreadCount(data.count ?? 0))
+      .catch(() => {})
+    const timer = setInterval(() => {
+      countUnreadNotifications()
+        .then((data) => setUnreadCount(data.count ?? 0))
+        .catch(() => {})
+    }, POLL_INTERVAL_MS)
     return () => clearInterval(timer)
-  }, [loadCount])
+  }, [])
 
   useEffect(() => {
-    if (open) loadUnread()
-  }, [open, loadUnread])
+    if (!open) return
+    let cancelled = false
+    fetchUnreadNotifications()
+      .then((data) => {
+        if (cancelled) return
+        setItems(data.slice(0, PREVIEW_SIZE))
+        setUnreadCount(data.length)
+      })
+      .catch(() => {
+        if (!cancelled) setItems([])
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [open])
+
+  const handleToggle = () => {
+    if (!open) setLoading(true)
+    setOpen((value) => !value)
+  }
 
   const handleItemClick = async (notification) => {
     try {
@@ -68,7 +71,9 @@ export default function NotificationBell({ variant = 'light' }) {
       // silencieux : la navigation reste possible
     }
     setOpen(false)
-    loadCount()
+    countUnreadNotifications()
+      .then((data) => setUnreadCount(data.count ?? 0))
+      .catch(() => {})
     navigate(notification.lien || '/notifications')
   }
 
@@ -85,7 +90,7 @@ export default function NotificationBell({ variant = 'light' }) {
   return (
     <div className="relative">
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={handleToggle}
         className={triggerClass}
         aria-label="Notifications"
       >

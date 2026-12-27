@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { AuthProvider } from './context/AuthContext'
+import { useAuth } from './context/contexts'
 import { AcademicYearProvider } from './context/AcademicYearContext'
 import { SettingsProvider } from './context/SettingsContext'
 import { ThemeProvider } from './context/ThemeContext'
@@ -57,10 +58,6 @@ import NotFoundPage from './pages/NotFoundPage'
 // Roles habilites a utiliser les modules d'administration / infrastructure /
 // academique (memes roles que ceux affiches dans la Sidebar existante).
 const BACK_OFFICE_ROLES = ['ADMIN', 'RESPONSABLE_PEDAGOGIQUE']
-
-function Placeholder({ title }) {
-  return <h1 className="font-display text-2xl font-semibold text-ink">{title}</h1>
-}
 
 // Redirige vers la page d'accueil adaptee au role de l'utilisateur connecte.
 function HomeRedirect() {

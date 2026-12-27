@@ -1,27 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createAcademicYear, updateAcademicYear } from '../api/academicYearsApi'
 import { IconX } from './icons'
 
 const emptyForm = { libelle: '', dateDebut: '', dateFin: '', definirCommeActive: false }
 
 export default function AcademicYearFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          libelle: initialData.libelle ?? '',
+          dateDebut: initialData.dateDebut ?? '',
+          dateFin: initialData.dateFin ?? '',
+          definirCommeActive: false,
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        libelle: initialData.libelle ?? '',
-        dateDebut: initialData.dateDebut ?? '',
-        dateFin: initialData.dateFin ?? '',
-        definirCommeActive: false,
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

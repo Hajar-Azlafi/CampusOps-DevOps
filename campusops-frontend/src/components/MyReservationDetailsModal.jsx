@@ -3,7 +3,7 @@ import { cancelReservation } from '../api/reservationsApi'
 import { reservationPriorityLabel } from '../constants/reservationPriorities'
 import { spaceTypeLabel } from '../constants/spaceTypes'
 import { reservationStatusLabel } from '../constants/reservationStatuses'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import { ReservationStatusBadge } from './Badge'
 import { IconX, IconCheckCircle, IconClock, IconAlertTriangle } from './icons'
 

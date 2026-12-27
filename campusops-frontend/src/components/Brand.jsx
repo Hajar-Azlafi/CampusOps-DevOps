@@ -1,4 +1,4 @@
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 
 /**
  * Identité visuelle de l'établissement affichée hors de la page « Paramètres »

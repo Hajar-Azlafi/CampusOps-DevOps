@@ -34,19 +34,18 @@ export default function DeleteDialog({
 }) {
   const open = Boolean(target)
   const [impact, setImpact] = useState(null)
-  const [loadingImpact, setLoadingImpact] = useState(false)
+  const [loadingImpact, setLoadingImpact] = useState(Boolean(target))
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!target) return
     let cancelled = false
-    setImpact(null)
-    setError('')
-    setLoadingImpact(true)
     Promise.resolve(impactFn(target.id))
       .then((data) => {
-        if (!cancelled) setImpact(data)
+        if (cancelled) return
+        setImpact(data)
+        setError('')
       })
       .catch((err) => {
         if (!cancelled) {

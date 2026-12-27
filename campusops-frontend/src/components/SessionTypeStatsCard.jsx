@@ -20,8 +20,8 @@ export default function SessionTypeStatsCard({
   size = 160,
 }) {
   const [stats, setStats] = useState(null)
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [loadedContextKey, setLoadedContextKey] = useState(null)
 
   // On re-déclenche le calcul si le contexte change (sérialisé pour éviter les
   // rechargements inutiles dus à la recréation de l'objet à chaque rendu).
@@ -29,15 +29,21 @@ export default function SessionTypeStatsCard({
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    setError('')
     fetchSessionTypeStats(context)
-      .then((data) => { if (!cancelled) setStats(data) })
+      .then((data) => {
+        if (cancelled) return
+        setStats(data)
+        setError('')
+      })
       .catch(() => { if (!cancelled) setError('Statistiques indisponibles pour le moment.') })
-      .finally(() => { if (!cancelled) setLoading(false) })
+      .finally(() => {
+        if (!cancelled) setLoadedContextKey(contextKey)
+      })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contextKey])
+  const loading = loadedContextKey !== contextKey
+  const currentError = loading ? '' : error
 
   const repartition = stats?.repartition ?? []
   const total = stats?.total ?? 0
@@ -65,8 +71,8 @@ export default function SessionTypeStatsCard({
 
       {loading ? (
         <p className="text-sm text-ink/40 py-10 text-center">Chargement...</p>
-      ) : error ? (
-        <p className="text-sm text-ink/40 py-10 text-center">{error}</p>
+      ) : currentError ? (
+        <p className="text-sm text-ink/40 py-10 text-center">{currentError}</p>
       ) : total === 0 ? (
         <p className="text-sm text-ink/40 py-10 text-center">
           Aucune séance planifiée pour ce périmètre.

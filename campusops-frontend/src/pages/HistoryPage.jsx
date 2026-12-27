@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { fetchMyHistory } from '../api/auditApi'
-import { useAcademicYear } from '../context/AcademicYearContext'
-import { useSettings } from '../context/SettingsContext'
+import { useAcademicYear } from '../context/contexts'
+import { useSettings } from '../context/contexts'
 import { usePagination } from '../hooks/usePagination'
 import { AUDIT_ACTIONS, auditActionLabel } from '../constants/auditActions'
 import { AuditActionBadge } from '../components/Badge'
@@ -14,27 +14,25 @@ export default function HistoryPage() {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState('')
+  const [loadedYearId, setLoadedYearId] = useState(null)
 
   const [actionFilter, setActionFilter] = useState('')
   const [moduleFilter, setModuleFilter] = useState('')
   const [dateFilter, setDateFilter] = useState('')
 
-  const loadHistory = useCallback(async () => {
-    setLoading(true)
-    setErrorMsg('')
-    try {
-      const data = await fetchMyHistory(selectedYearId)
-      setEntries(data)
-    } catch {
-      setErrorMsg("Impossible de charger l'historique")
-    } finally {
-      setLoading(false)
-    }
-  }, [selectedYearId])
-
   useEffect(() => {
-    loadHistory()
-  }, [loadHistory])
+    fetchMyHistory(selectedYearId)
+      .then((data) => {
+        setEntries(data)
+        setErrorMsg('')
+      })
+      .catch(() => setErrorMsg("Impossible de charger l'historique"))
+      .finally(() => {
+        setLoading(false)
+        setLoadedYearId(selectedYearId)
+      })
+  }, [selectedYearId])
+  const isLoading = loading || loadedYearId !== selectedYearId
 
   const modules = useMemo(
     () => [...new Set(entries.map((e) => e.module).filter(Boolean))].sort(),
@@ -52,9 +50,27 @@ export default function HistoryPage() {
   const [page, setPage] = useState(1)
   const { pageAffichee, totalPages, pageItems, afficher } = usePagination(filtered, page)
 
-  useEffect(() => {
+  const handleActionFilterChange = (e) => {
+    setActionFilter(e.target.value)
     setPage(1)
-  }, [actionFilter, moduleFilter, dateFilter])
+  }
+
+  const handleModuleFilterChange = (e) => {
+    setModuleFilter(e.target.value)
+    setPage(1)
+  }
+
+  const handleDateFilterChange = (e) => {
+    setDateFilter(e.target.value)
+    setPage(1)
+  }
+
+  const resetFilters = () => {
+    setActionFilter('')
+    setModuleFilter('')
+    setDateFilter('')
+    setPage(1)
+  }
 
   return (
     <div>
@@ -63,7 +79,7 @@ export default function HistoryPage() {
         <p className="text-sm text-ink/50 mt-1">{filtered.length} action(s) enregistrée(s)</p>
       </div>
 
-      {errorMsg && (
+      {errorMsg && !isLoading && (
         <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 mb-4">
           {errorMsg}
         </p>
@@ -72,7 +88,7 @@ export default function HistoryPage() {
       <div className="bg-surface border border-ink/10 rounded-xl p-4 mb-4 flex flex-col md:flex-row gap-3">
         <select
           value={actionFilter}
-          onChange={(e) => setActionFilter(e.target.value)}
+          onChange={handleActionFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Toutes les actions</option>
@@ -83,7 +99,7 @@ export default function HistoryPage() {
 
         <select
           value={moduleFilter}
-          onChange={(e) => setModuleFilter(e.target.value)}
+          onChange={handleModuleFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les modules</option>
@@ -95,13 +111,13 @@ export default function HistoryPage() {
         <input
           type="date"
           value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
+          onChange={handleDateFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         />
 
         {(actionFilter || moduleFilter || dateFilter) && (
           <button
-            onClick={() => { setActionFilter(''); setModuleFilter(''); setDateFilter('') }}
+            onClick={resetFilters}
             className="px-3 py-2 text-sm font-medium text-ink/60 border border-ink/15 rounded-lg hover:bg-ink/5 transition-colors"
           >
             Réinitialiser
@@ -120,13 +136,13 @@ export default function HistoryPage() {
             </tr>
           </thead>
           <tbody>
-            {loading && (
+            {isLoading && (
               <tr><td colSpan={4} className="text-center py-10 text-ink/40">Chargement...</td></tr>
             )}
-            {!loading && filtered.length === 0 && (
+            {!isLoading && filtered.length === 0 && (
               <tr><td colSpan={4} className="text-center py-10 text-ink/40">Aucune action trouvée</td></tr>
             )}
-            {!loading && pageItems.map((e) => (
+            {!isLoading && pageItems.map((e) => (
               <tr key={e.id} className="border-b border-ink/5 last:border-0 hover:bg-ink/[0.015]">
                 <td className="px-4 py-3 font-mono text-ink/60 whitespace-nowrap">{formatDateHeure(e.createdAt)}</td>
                 <td className="px-4 py-3"><AuditActionBadge action={e.action} label={auditActionLabel(e.action)} /></td>
@@ -138,7 +154,7 @@ export default function HistoryPage() {
         </table>
       </div>
 
-      {!loading && afficher && (
+      {!isLoading && afficher && (
         <Pagination page={pageAffichee} totalPages={totalPages} onChange={setPage} />
       )}
     </div>

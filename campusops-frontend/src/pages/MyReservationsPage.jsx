@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyReservations } from '../api/reservationsApi'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import { ReservationStatusBadge } from '../components/Badge'
 import MyReservationDetailsModal from '../components/MyReservationDetailsModal'
 import { IconCalendar, IconClock, IconBuilding, IconSearchLocation, IconDoor } from '../components/icons'
@@ -86,16 +86,15 @@ export default function MyReservationsPage() {
   const [statusFilter, setStatusFilter] = useState('')
   const [detailsModal, setDetailsModal] = useState({ open: false, reservation: null })
 
-  const load = () => {
-    setLoading(true)
-    setErrorMsg('')
+  useEffect(() => {
     getMyReservations()
-      .then(setReservations)
+      .then((data) => {
+        setReservations(data)
+        setErrorMsg('')
+      })
       .catch(() => setErrorMsg('Impossible de charger vos réservations pour le moment'))
       .finally(() => setLoading(false))
-  }
-
-  useEffect(load, [])
+  }, [])
 
   const filtered = useMemo(
     () => (statusFilter ? reservations.filter((r) => r.statut === statusFilter) : reservations),

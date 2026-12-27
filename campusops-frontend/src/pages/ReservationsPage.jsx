@@ -9,9 +9,9 @@ import {
   cancelReservation,
 } from '../api/reservationsApi'
 import { fetchSpaces } from '../api/spacesApi'
-import { useAuth } from '../context/AuthContext'
-import { useAcademicYear } from '../context/AcademicYearContext'
-import { useSettings } from '../context/SettingsContext'
+import { useAuth } from '../context/contexts'
+import { useAcademicYear } from '../context/contexts'
+import { useSettings } from '../context/contexts'
 import { usePagination } from '../hooks/usePagination'
 import { RESERVATION_TYPES, reservationTypeLabel } from '../constants/reservationTypes'
 import { RESERVATION_STATUSES, reservationStatusLabel } from '../constants/reservationStatuses'
@@ -23,7 +23,6 @@ import ReservationDetailsModal from '../components/ReservationDetailsModal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Pagination from '../components/Pagination'
 
-const BOOKING_ROLES = ['ADMIN', 'ENSEIGNANT', 'RESPONSABLE_CLUB']
 // La validation/refus des demandes est reservee a l'administration. Le
 // Responsable pedagogique cree des demandes mais ne peut jamais approuver
 // (y compris les siennes) : la decision finale reste a l'ADMIN.
@@ -63,6 +62,7 @@ export default function ReservationsPage() {
   const [reservations, setReservations] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState('')
+  const [loadedContextYearId, setLoadedContextYearId] = useState(selectedYearId)
   const [spaces, setSpaces] = useState([])
 
   const [view, setView] = useState('list') // 'list' | 'calendar'
@@ -86,77 +86,109 @@ export default function ReservationsPage() {
   const [confirmDialog, setConfirmDialog] = useState({ open: false, type: null, reservation: null })
   const [actionLoading, setActionLoading] = useState(false)
 
-  const loadSpaces = useCallback(async () => {
-    try {
-      const sp = await fetchSpaces({ actif: true })
-      setSpaces(sp)
-    } catch {
-      // silencieux
-    }
-  }, [])
-
-  const loadReservations = useCallback(async () => {
+  const startReservationsLoading = () => {
     setLoading(true)
     setErrorMsg('')
-    try {
-      let data
-      if (keyword.trim()) {
-        data = await searchReservations(keyword.trim(), selectedYearId)
-      } else if (scopeFilter === 'me') {
-        data = await getMyReservations()
-      } else {
-        data = await fetchReservations({ statut: statutFilter || undefined, academicYearId: selectedYearId })
-      }
-      // Filtres appliqués côté client lorsqu'ils ne sont pas portés par la requête
-      if (statutFilter && (keyword.trim() || scopeFilter === 'me')) {
-        data = data.filter((r) => r.statut === statutFilter)
-      }
-      if (typeFilter) {
-        data = data.filter((r) => r.type === typeFilter)
-      }
-      setReservations(data)
-      setPage(1)
-    } catch {
-      setErrorMsg('Impossible de charger les réservations')
-    } finally {
-      setLoading(false)
+  }
+  const startWeekLoading = () => setWeekLoading(true)
+
+  const fetchReservationsData = useCallback(async () => {
+    let data
+    if (keyword.trim()) {
+      data = await searchReservations(keyword.trim(), selectedYearId)
+    } else if (scopeFilter === 'me') {
+      data = await getMyReservations()
+    } else {
+      data = await fetchReservations({ statut: statutFilter || undefined, academicYearId: selectedYearId })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Filtres appliqués côté client lorsqu'ils ne sont pas portés par la requête
+    if (statutFilter && (keyword.trim() || scopeFilter === 'me')) {
+      data = data.filter((r) => r.statut === statutFilter)
+    }
+    if (typeFilter) {
+      data = data.filter((r) => r.type === typeFilter)
+    }
+    return data
   }, [keyword, statutFilter, typeFilter, scopeFilter, selectedYearId])
 
-  const loadWeek = useCallback(async () => {
-    setWeekLoading(true)
-    try {
-      const start = new Date(weekStart + 'T00:00:00')
-      const end = addDays(start, 6)
-      const data = await getReservationsByPeriod(weekStart, toISODate(end))
-      setWeekReservations(data)
-    } catch {
-      setWeekReservations([])
-    } finally {
-      setWeekLoading(false)
-    }
-  }, [weekStart])
-
-  useEffect(() => {
-    loadSpaces()
-    loadReservations()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fetchWeekData = useCallback(async (startDate) => {
+    const start = new Date(startDate + 'T00:00:00')
+    const end = addDays(start, 6)
+    return getReservationsByPeriod(startDate, toISODate(end))
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadReservations()
+    fetchSpaces({ actif: true })
+      .then(setSpaces)
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (keyword.trim()) return
+    fetchReservationsData()
+      .then((data) => {
+        setErrorMsg('')
+        setReservations(data)
+        setPage(1)
+      })
+      .catch(() => setErrorMsg('Impossible de charger les réservations'))
+      .finally(() => {
+        setLoading(false)
+        setLoadedContextYearId(selectedYearId)
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statutFilter, typeFilter, scopeFilter, selectedYearId])
 
   useEffect(() => {
-    if (view === 'calendar') loadWeek()
+    if (view !== 'calendar') return
+    fetchWeekData(weekStart)
+      .then(setWeekReservations)
+      .catch(() => setWeekReservations([]))
+      .finally(() => setWeekLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, weekStart])
+
+  const loadReservations = () => {
+    startReservationsLoading()
+    fetchReservationsData()
+      .then((data) => {
+        setErrorMsg('')
+        setReservations(data)
+        setPage(1)
+      })
+      .catch(() => setErrorMsg('Impossible de charger les réservations'))
+      .finally(() => {
+        setLoading(false)
+        setLoadedContextYearId(selectedYearId)
+      })
+  }
+
+  const loadWeek = () => {
+    startWeekLoading()
+    fetchWeekData(weekStart)
+      .then(setWeekReservations)
+      .catch(() => setWeekReservations([]))
+      .finally(() => setWeekLoading(false))
+  }
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     loadReservations()
+  }
+
+  const handleReservationFilterChange = (setter) => (e) => {
+    if (!keyword.trim()) startReservationsLoading()
+    setter(e.target.value)
+  }
+
+  const handleViewChange = (nextView) => {
+    if (nextView === 'calendar' && view !== 'calendar') startWeekLoading()
+    setView(nextView)
+  }
+
+  const handleWeekStartChange = (nextWeekStart) => {
+    if (nextWeekStart !== weekStart) startWeekLoading()
+    setWeekStart(nextWeekStart)
   }
 
   const openEdit = (reservation) => setFormModal({ open: true, mode: 'edit', reservation })
@@ -164,7 +196,9 @@ export default function ReservationsPage() {
   const handleFormSuccess = () => {
     closeForm()
     loadReservations()
-    if (view === 'calendar') loadWeek()
+    if (view === 'calendar') {
+      loadWeek()
+    }
   }
 
   const openDetails = (reservation) => setDetailsModal({ open: true, reservation })
@@ -182,7 +216,9 @@ export default function ReservationsPage() {
       else if (type === 'cancel') await cancelReservation(reservation.id)
       closeConfirm()
       loadReservations()
-      if (view === 'calendar') loadWeek()
+      if (view === 'calendar') {
+        loadWeek()
+      }
     } catch (err) {
       setErrorMsg(err.response?.data?.message || "L'action a échoué, veuillez réessayer")
       closeConfirm()
@@ -230,6 +266,10 @@ export default function ReservationsPage() {
       }
     })
   }, [weekStart, weekReservations])
+  const isLoading =
+    loading || (!keyword.trim() && loadedContextYearId !== selectedYearId)
+  const currentErrorMsg =
+    !keyword.trim() && loadedContextYearId !== selectedYearId ? '' : errorMsg
 
   return (
     <div>
@@ -241,13 +281,13 @@ export default function ReservationsPage() {
         <div className="flex items-center gap-2">
           <div className="flex rounded-lg border border-ink/15 overflow-hidden">
             <button
-              onClick={() => setView('list')}
+              onClick={() => handleViewChange('list')}
               className={`px-3 py-2 text-sm font-medium transition-colors ${view === 'list' ? 'bg-blueprint-800 text-white' : 'text-ink/60 hover:bg-ink/5'}`}
             >
               Liste
             </button>
             <button
-              onClick={() => setView('calendar')}
+              onClick={() => handleViewChange('calendar')}
               className={`px-3 py-2 text-sm font-medium transition-colors ${view === 'calendar' ? 'bg-blueprint-800 text-white' : 'text-ink/60 hover:bg-ink/5'}`}
             >
               Calendrier
@@ -258,9 +298,9 @@ export default function ReservationsPage() {
         </div>
       </div>
 
-      {errorMsg && (
+      {currentErrorMsg && (
         <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 mb-4">
-          {errorMsg}
+          {currentErrorMsg}
         </p>
       )}
 
@@ -282,7 +322,7 @@ export default function ReservationsPage() {
            {canApprove && (
               <select
                 value={scopeFilter}
-                onChange={(e) => setScopeFilter(e.target.value)}
+                onChange={handleReservationFilterChange(setScopeFilter)}
                 className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
               >
                 <option value="all">Toutes les réservations</option>
@@ -292,7 +332,7 @@ export default function ReservationsPage() {
 
             <select
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
+              onChange={handleReservationFilterChange(setTypeFilter)}
               className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
             >
               <option value="">Tous les types</option>
@@ -303,7 +343,7 @@ export default function ReservationsPage() {
 
             <select
               value={statutFilter}
-              onChange={(e) => setStatutFilter(e.target.value)}
+              onChange={handleReservationFilterChange(setStatutFilter)}
               className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
             >
               <option value="">Tous les statuts</option>
@@ -330,13 +370,13 @@ export default function ReservationsPage() {
                 </tr>
               </thead>
               <tbody>
-                {loading && (
+                {isLoading && (
                   <tr><td colSpan={9} className="text-center py-10 text-ink/40">Chargement...</td></tr>
                 )}
-                {!loading && reservations.length === 0 && (
+                {!isLoading && reservations.length === 0 && (
                   <tr><td colSpan={9} className="text-center py-10 text-ink/40">Aucune réservation trouvée</td></tr>
                 )}
-                {!loading && pageItems.map((r) => (
+                {!isLoading && pageItems.map((r) => (
                   <tr key={r.id} className="border-b border-ink/5 last:border-0 hover:bg-ink/[0.015]">
                     <td className="px-4 py-3 text-ink/80 whitespace-nowrap align-top">{formatDate(r.date)}</td>
                     <td className="px-4 py-3 font-mono text-ink/70 whitespace-nowrap align-top">{formatHeure(r.heureDebut)} — {formatHeure(r.heureFin)}</td>
@@ -393,7 +433,7 @@ export default function ReservationsPage() {
             </table>
           </div>
 
-          {!loading && afficher && (
+          {!isLoading && afficher && (
             <Pagination page={pageAffichee} totalPages={totalPages} onChange={setPage} />
           )}
         </>
@@ -403,7 +443,7 @@ export default function ReservationsPage() {
         <>
           <div className="bg-surface border border-ink/10 rounded-xl p-4 mb-4 flex flex-wrap items-center gap-3">
             <button
-              onClick={() => setWeekStart(toISODate(addDays(new Date(weekStart + 'T00:00:00'), -7)))}
+              onClick={() => handleWeekStartChange(toISODate(addDays(new Date(weekStart + 'T00:00:00'), -7)))}
               className="px-3 py-2 text-sm font-medium text-ink/70 border border-ink/15 rounded-lg hover:bg-ink/5 transition-colors"
             >
               ← Semaine précédente
@@ -413,18 +453,18 @@ export default function ReservationsPage() {
               <input
                 type="date"
                 value={weekStart}
-                onChange={(e) => setWeekStart(toISODate(mondayOf(e.target.value)))}
+                onChange={(e) => handleWeekStartChange(toISODate(mondayOf(e.target.value)))}
                 className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
               />
             </div>
             <button
-              onClick={() => setWeekStart(toISODate(addDays(new Date(weekStart + 'T00:00:00'), 7)))}
+              onClick={() => handleWeekStartChange(toISODate(addDays(new Date(weekStart + 'T00:00:00'), 7)))}
               className="px-3 py-2 text-sm font-medium text-ink/70 border border-ink/15 rounded-lg hover:bg-ink/5 transition-colors"
             >
               Semaine suivante →
             </button>
             <button
-              onClick={() => setWeekStart(toISODate(mondayOf()))}
+              onClick={() => handleWeekStartChange(toISODate(mondayOf()))}
               className="px-3 py-2 text-sm font-medium text-heading border border-heading/25 rounded-lg hover:bg-heading/5 transition-colors"
             >
               Cette semaine
@@ -468,6 +508,7 @@ export default function ReservationsPage() {
       )}
 
       <ReservationFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.reservation?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.reservation}

@@ -16,7 +16,7 @@ import { StatusBadge, CurrentBadge } from '../components/Badge'
 import SemesterFormModal from '../components/SemesterFormModal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import DeleteDialog from '../components/DeleteDialog'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 
 export default function SemestersPage() {
   // Format de date de l'établissement (Paramètres > Affichage, §10). Les bornes
@@ -63,7 +63,6 @@ export default function SemestersPage() {
     } finally {
       setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keyword, statusFilter, levelFilter])
 
   const loadCurrent = useCallback(async () => {
@@ -75,14 +74,23 @@ export default function SemestersPage() {
   }, [])
 
   useEffect(() => {
-    fetchLevels({ actif: true }).then(setLevels).catch(() => setLevels([]))
-    loadSemesters()
-    loadCurrent()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      fetchLevels({ actif: true }).then(setLevels).catch(() => setLevels([]))
+      loadSemesters()
+      loadCurrent()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (!keyword.trim()) loadSemesters()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled && !keyword.trim()) loadSemesters()
+    })
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, levelFilter])
 
@@ -349,6 +357,7 @@ export default function SemestersPage() {
       </div>
 
       <SemesterFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.semester?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.semester}
@@ -368,6 +377,7 @@ export default function SemestersPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le semestre"
         impactFn={getSemesterDeletionImpact}

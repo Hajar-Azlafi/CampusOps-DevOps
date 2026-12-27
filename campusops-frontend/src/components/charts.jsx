@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { CHART_PALETTE } from './chartPalette'
 
 /**
  * Composants de visualisation en SVG pur (aucune dependance externe). Ils sont
@@ -9,19 +10,6 @@ import { useId, useState } from 'react'
  * src/index.css, qui sont eclaircies sous `html.dark`. Les graphiques suivent
  * donc le theme sans logique conditionnelle ici.
  */
-
-export const CHART_PALETTE = [
-  'var(--chart-1)', // bleu marine
-  'var(--chart-2)', // bleu
-  'var(--chart-3)', // emeraude
-  'var(--chart-4)', // ambre
-  'var(--chart-5)', // violet
-  'var(--chart-6)', // rouge
-  'var(--chart-7)', // bleu clair
-  'var(--chart-8)',
-  'var(--chart-9)',
-  'var(--chart-10)',
-]
 
 /** Seuils d'occupation : rouge >= 75 %, ambre >= 50 %, vert en dessous. */
 function occupancyColor(pct) {
@@ -236,11 +224,12 @@ export function DonutChart({ data = [], size = 180, unit = '', legendCols = 1, s
   // Marge pour l'epaississement au survol (+4) afin de rester dans le viewBox.
   const r = radius - (stroke + 4) / 2
   const circumference = 2 * Math.PI * r
-  let offset = 0
-
   const segments = items.map((d, i) => {
     const fraction = d.value / total
-    const seg = {
+    const offset = items
+      .slice(0, i)
+      .reduce((sum, item) => sum + (item.value / total) * circumference, 0)
+    return {
       ...d,
       // Couleur explicite de l'element si fournie (ex. couleur configuree d'un
       // type de seance), sinon repli sur la palette du donut.
@@ -249,8 +238,6 @@ export function DonutChart({ data = [], size = 180, unit = '', legendCols = 1, s
       offset,
       fraction,
     }
-    offset += fraction * circumference
-    return seg
   })
 
   return (

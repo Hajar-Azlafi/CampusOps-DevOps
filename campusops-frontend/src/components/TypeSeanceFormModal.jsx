@@ -1,27 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createSeanceType, updateSeanceType } from '../api/seanceTypesApi'
 import { IconX } from './icons'
 
 const emptyForm = { nom: '', code: '', couleur: '#2563EB', ordre: 0 }
 
 export default function TypeSeanceFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          code: initialData.code ?? '',
+          couleur: initialData.couleur ?? '',
+          ordre: initialData.ordre ?? 0,
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        code: initialData.code ?? '',
-        couleur: initialData.couleur ?? '',
-        ordre: initialData.ordre ?? 0,
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

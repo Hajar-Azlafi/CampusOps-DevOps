@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { updateDisplaySettings } from '../../api/settingsApi'
-import { useSettings } from '../../context/SettingsContext'
+import { useSettings } from '../../context/contexts'
 import {
   DATE_FORMAT_OPTIONS,
   THEME_OPTIONS,

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 
 /**
  * Découpage en pages piloté par les paramètres de l'établissement

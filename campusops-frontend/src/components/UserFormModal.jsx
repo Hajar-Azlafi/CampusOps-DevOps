@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createUser, updateUser } from '../api/usersApi'
 import { ROLES, roleLabel } from '../constants/roles'
 import { IconX } from './icons'
@@ -6,25 +6,20 @@ import { IconX } from './icons'
 const emptyForm = { firstName: '', lastName: '', email: '', role: '', department: '', phoneNumber: '' }
 
 export default function UserFormModal({ open, mode, initialData, onClose, onSuccess, lockedRole, title, departments = [] }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          firstName: initialData.firstName ?? '',
+          lastName: initialData.lastName ?? '',
+          email: initialData.email ?? '',
+          role: initialData.role ?? '',
+          department: initialData.department ?? '',
+          phoneNumber: initialData.phoneNumber ?? '',
+        }
+      : { ...emptyForm, role: lockedRole ?? '' },
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        firstName: initialData.firstName ?? '',
-        lastName: initialData.lastName ?? '',
-        email: initialData.email ?? '',
-        role: initialData.role ?? '',
-        department: initialData.department ?? '',
-        phoneNumber: initialData.phoneNumber ?? '',
-      })
-    } else {
-      setForm({ ...emptyForm, role: lockedRole ?? '' })
-    }
-    setError('')
-  }, [open, mode, initialData, lockedRole])
 
   if (!open) return null
 

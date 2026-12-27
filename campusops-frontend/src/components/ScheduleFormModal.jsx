@@ -44,35 +44,32 @@ export default function ScheduleFormModal({
   onClose,
   onSuccess,
 }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          jour: initialData.jour ?? '',
+          timeSlotId: initialData.timeSlotId ?? '',
+          spaceId: initialData.spaceId ?? '',
+          programId: initialData.programId ?? '',
+          levelId: initialData.levelId ?? '',
+          promotionId: initialData.promotionId ?? '',
+          groupId: initialData.groupId ?? '',
+          semesterId: initialData.semesterId ?? '',
+          academicYearId: initialData.academicYearId ?? '',
+          typeSeanceId: initialData.typeSeanceId != null ? String(initialData.typeSeanceId) : '',
+          enseignant: initialData.enseignant ?? '',
+          moduleId: initialData.moduleId != null ? String(initialData.moduleId) : '',
+          commentaire: initialData.commentaire ?? '',
+        }
+      : emptyForm,
+  )
   const [modules, setModules] = useState([])
   const [seanceTypes, setSeanceTypes] = useState([])
-  const [loadingModules, setLoadingModules] = useState(false)
+  const [loadingModules, setLoadingModules] = useState(
+    Boolean(open && form.programId && form.semesterId),
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        jour: initialData.jour ?? '',
-        timeSlotId: initialData.timeSlotId ?? '',
-        spaceId: initialData.spaceId ?? '',
-        programId: initialData.programId ?? '',
-        levelId: initialData.levelId ?? '',
-        promotionId: initialData.promotionId ?? '',
-        groupId: initialData.groupId ?? '',
-        semesterId: initialData.semesterId ?? '',
-        academicYearId: initialData.academicYearId ?? '',
-        typeSeanceId: initialData.typeSeanceId != null ? String(initialData.typeSeanceId) : '',
-        enseignant: initialData.enseignant ?? '',
-        moduleId: initialData.moduleId != null ? String(initialData.moduleId) : '',
-        commentaire: initialData.commentaire ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   // Types de séance configurés (chargés à l'ouverture).
   useEffect(() => {
@@ -89,11 +86,9 @@ export default function ScheduleFormModal({
   useEffect(() => {
     if (!open) return
     if (!form.programId || !form.semesterId) {
-      setModules([])
       return
     }
     let cancelled = false
-    setLoadingModules(true)
     fetchModules({ programId: form.programId, semesterId: form.semesterId, actif: true })
       .then((data) => { if (!cancelled) setModules(data || []) })
       .catch(() => { if (!cancelled) setModules([]) })
@@ -121,10 +116,16 @@ export default function ScheduleFormModal({
 
   const noModules = !loadingModules && form.programId && form.semesterId && modules.length === 0
   const contextIncomplete = !form.programId || !form.semesterId
+  const visibleModules = contextIncomplete ? [] : modules
   const legacyMatiere = mode === 'edit' && !form.moduleId && initialData?.matiere
 
   const handleChange = (field) => (e) => {
     const value = e.target.value
+    if (field === 'programId' || field === 'semesterId') {
+      const nextProgramId = field === 'programId' ? value : form.programId
+      const nextSemesterId = field === 'programId' ? '' : value
+      setLoadingModules(Boolean(nextProgramId && nextSemesterId))
+    }
     setForm((f) => {
       const next = { ...f, [field]: value }
       // Réinitialiser les niveaux inférieurs de la cascade
@@ -353,7 +354,7 @@ export default function ScheduleFormModal({
                       ? 'Chargement...'
                       : 'Sélectionner...'}
                 </option>
-                {modules.map((m) => (
+                {visibleModules.map((m) => (
                   <option key={m.id} value={m.id}>{m.nom}{m.code ? ` (${m.code})` : ''}</option>
                 ))}
               </select>

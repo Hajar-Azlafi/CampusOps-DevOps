@@ -13,7 +13,7 @@ import {
   confirmTimetableImport,
 } from '../api/timetableImportApi'
 import { downloadBlob } from '../utils/downloadBlob'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import {
   IconUpload,
   IconFileSpreadsheet,
@@ -178,17 +178,22 @@ export default function ImportTimetablePage() {
   // automatiquement. Si la sélection courante n'est plus dans la liste proposée,
   // on la vide pour éviter d'importer sur un semestre incohérent.
   useEffect(() => {
-    if (filteredSemesters.length === 1) {
-      const only = String(filteredSemesters[0].id)
-      if (context.semesterId !== only) {
-        setContext((c) => ({ ...c, semesterId: only }))
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      if (filteredSemesters.length === 1) {
+        const only = String(filteredSemesters[0].id)
+        if (context.semesterId !== only) {
+          setContext((c) => ({ ...c, semesterId: only }))
+        }
+      } else if (
+        context.semesterId &&
+        !filteredSemesters.some((s) => String(s.id) === context.semesterId)
+      ) {
+        setContext((c) => ({ ...c, semesterId: '' }))
       }
-    } else if (
-      context.semesterId &&
-      !filteredSemesters.some((s) => String(s.id) === context.semesterId)
-    ) {
-      setContext((c) => ({ ...c, semesterId: '' }))
-    }
+    })
+    return () => { cancelled = true }
   }, [filteredSemesters, context.semesterId])
 
   const contextComplete = useMemo(
@@ -207,14 +212,19 @@ export default function ImportTimetablePage() {
   // choisi (le RP peut ensuite resserrer l'expiration, jamais l'élargir au-delà).
   // Réinitialise si le semestre change ou disparaît.
   useEffect(() => {
-    if (selectedSemester && (selectedSemester.dateDebut || selectedSemester.dateFin)) {
-      setValidity({
-        dateDebut: selectedSemester.dateDebut || '',
-        dateFin: selectedSemester.dateFin || '',
-      })
-    } else {
-      setValidity({ dateDebut: '', dateFin: '' })
-    }
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (cancelled) return
+      if (selectedSemester && (selectedSemester.dateDebut || selectedSemester.dateFin)) {
+        setValidity({
+          dateDebut: selectedSemester.dateDebut || '',
+          dateFin: selectedSemester.dateFin || '',
+        })
+      } else {
+        setValidity({ dateDebut: '', dateFin: '' })
+      }
+    })
+    return () => { cancelled = true }
   }, [selectedSemester])
 
   // Validité de la fenêtre saisie : bornée au semestre, début ≤ fin. Non

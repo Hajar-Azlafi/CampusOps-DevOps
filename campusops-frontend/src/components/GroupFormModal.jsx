@@ -1,27 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createGroup, updateGroup } from '../api/groupsApi'
 import { IconX } from './icons'
 
 const emptyForm = { nom: '', promotionId: '', anneeNiveau: '', effectif: '' }
 
 export default function GroupFormModal({ open, mode, initialData, promotions, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          promotionId: initialData.promotionId ?? '',
+          anneeNiveau: initialData.anneeNiveau ?? '',
+          effectif: initialData.effectif ?? '',
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        promotionId: initialData.promotionId ?? '',
-        anneeNiveau: initialData.anneeNiveau ?? '',
-        effectif: initialData.effectif ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

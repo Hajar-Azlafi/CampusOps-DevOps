@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/contexts'
 import { homeRouteForRole } from '../constants/roles'
 import AuthShell from '../components/layout/AuthShell'
 

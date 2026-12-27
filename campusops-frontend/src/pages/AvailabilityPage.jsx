@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   searchAvailability,
   getAvailableNow,
@@ -12,7 +12,7 @@ import { fetchSpaces } from '../api/spacesApi'
 import { fetchUsers } from '../api/usersApi'
 import { getMyScope } from '../api/meApi'
 import { fetchGroups } from '../api/groupsApi'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/contexts'
 import { SPACE_TYPES, spaceTypeLabel } from '../constants/spaceTypes'
 import { availStatus, availAffichage } from '../constants/availabilityStatus'
 import {
@@ -103,7 +103,6 @@ export default function AvailabilityPage() {
   const [floors, setFloors] = useState([])
   const [equipments, setEquipments] = useState([])
   const [spaces, setSpaces] = useState([])
-  const [amphitheatres, setAmphitheatres] = useState([])
   const [users, setUsers] = useState([])
   const [programs, setPrograms] = useState([])
   const [groups, setGroups] = useState([])
@@ -245,25 +244,26 @@ export default function AvailabilityPage() {
 
   useEffect(() => {
     if (!form.buildingId) {
-      setFloors([])
       return
     }
+    let cancelled = false
     getFloorsByBuilding(Number(form.buildingId))
-      .then((data) => setFloors(data.filter((f) => f.actif)))
-      .catch(() => setFloors([]))
+      .then((data) => {
+        if (!cancelled) setFloors(data.filter((f) => f.actif))
+      })
+      .catch(() => {
+        if (!cancelled) setFloors([])
+      })
+    return () => { cancelled = true }
   }, [form.buildingId])
 
-  // Compute amphitheatre list for the selected building (if any)
-  useEffect(() => {
-    if (!form.buildingId) {
-      setAmphitheatres([])
-      return
-    }
-    const list = spaces.filter(
+  const visibleFloors = form.buildingId ? floors : []
+  const amphitheatres = useMemo(
+    () => spaces.filter(
       (s) => s.type === 'AMPHITHEATER' && String(s.buildingId) === String(form.buildingId),
-    )
-    setAmphitheatres(list)
-  }, [form.buildingId, spaces])
+    ),
+    [form.buildingId, spaces],
+  )
 
   const setField = (name, value) => {
     setForm((prev) => {
@@ -676,7 +676,7 @@ export default function AvailabilityPage() {
                   className={`${inputClass} disabled:bg-heading/[0.03] disabled:cursor-not-allowed`}
                 >
                   <option value="">Tous les étages</option>
-                  {floors.map((f) => (
+                  {visibleFloors.map((f) => (
                     <option key={f.id} value={f.id}>{f.nom}</option>
                   ))}
                 </select>
@@ -1129,6 +1129,7 @@ export default function AvailabilityPage() {
       />
 
       <ReservationFormModal
+        key={reservationModal.open}
         open={reservationModal.open}
         mode="create"
         isAdmin={isAdmin}

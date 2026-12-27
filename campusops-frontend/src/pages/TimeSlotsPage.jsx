@@ -5,7 +5,7 @@ import {
   reorderTimeSlots,
   getTimeSlotDeletionImpact,
 } from '../api/timeSlotsApi'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 import TimeSlotFormModal from '../components/TimeSlotFormModal'
 import DeleteDialog from '../components/DeleteDialog'
 
@@ -40,8 +40,14 @@ export default function TimeSlotsPage() {
   }, [])
 
   useEffect(() => {
-    loadTimeSlots()
-  }, [loadTimeSlots])
+    fetchTimeSlots()
+      .then((data) => {
+        setTimeSlots(data)
+        setErrorMsg('')
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des créneaux'))
+      .finally(() => setLoading(false))
+  }, [])
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', timeSlot: null })
   const openEdit = (timeSlot) => setFormModal({ open: true, mode: 'edit', timeSlot })
@@ -185,6 +191,7 @@ export default function TimeSlotsPage() {
       </div>
 
       <TimeSlotFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.timeSlot?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.timeSlot}
@@ -193,6 +200,7 @@ export default function TimeSlotsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="le créneau"
         getLabel={(t) => t?.nom || `${formatHeure(t?.heureDebut)} — ${formatHeure(t?.heureFin)}`}

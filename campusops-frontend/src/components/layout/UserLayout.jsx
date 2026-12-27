@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/contexts'
 import { roleLabel } from '../../constants/roles'
 import { BrandLogo, BrandName } from '../Brand'
 import NotificationBell from '../NotificationBell'

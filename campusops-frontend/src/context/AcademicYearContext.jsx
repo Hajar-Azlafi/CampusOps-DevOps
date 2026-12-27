@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { fetchAcademicYears, getCurrentAcademicYear } from '../api/academicYearsApi'
-import { useAuth } from './AuthContext'
+import { AcademicYearContext, useAuth } from './contexts'
 
 /**
  * Contexte de l'annee universitaire « de consultation ».
@@ -20,8 +20,6 @@ import { useAuth } from './AuthContext'
  * - la selection ne modifie jamais l'annee active en base : activer une annee
  *   reste une action distincte de la page « Annees universitaires ».
  */
-const AcademicYearContext = createContext(null)
-
 const STORAGE_KEY = 'campusops.selectedAcademicYearId'
 
 export function AcademicYearProvider({ children }) {
@@ -68,14 +66,21 @@ export function AcademicYearProvider({ children }) {
   }, [])
 
   useEffect(() => {
+    let cancelled = false
     if (isAuthenticated) {
-      load()
+      Promise.resolve().then(() => {
+        if (!cancelled) load()
+      })
     } else {
-      setYears([])
-      setActiveYear(null)
-      setSelectedYearIdState(null)
-      setLoading(false)
+      Promise.resolve().then(() => {
+        if (cancelled) return
+        setYears([])
+        setActiveYear(null)
+        setSelectedYearIdState(null)
+        setLoading(false)
+      })
     }
+    return () => { cancelled = true }
   }, [isAuthenticated, load])
 
   const selectedYear = years.find((y) => y.id === selectedYearId) || activeYear || null
@@ -96,14 +101,4 @@ export function AcademicYearProvider({ children }) {
   return (
     <AcademicYearContext.Provider value={value}>{children}</AcademicYearContext.Provider>
   )
-}
-
-export function useAcademicYear() {
-  const context = useContext(AcademicYearContext)
-  if (!context) {
-    throw new Error(
-      "useAcademicYear doit etre utilise a l'interieur d'un AcademicYearProvider",
-    )
-  }
-  return context
 }

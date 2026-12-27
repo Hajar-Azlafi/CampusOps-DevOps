@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchAvailableReports, downloadReport } from '../api/dashboardApi'
-import { useAcademicYear } from '../context/AcademicYearContext'
+import { useAcademicYear } from '../context/contexts'
 import { IconFileText, IconFilePdf, IconFileSpreadsheet } from '../components/icons'
 
 export default function ReportsPage() {

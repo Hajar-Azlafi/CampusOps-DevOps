@@ -6,7 +6,17 @@ import { IconX } from './icons'
 const emptyForm = { nom: '', ordre: 0, levelId: '', dateDebut: '', dateFin: '' }
 
 export default function SemesterFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          ordre: initialData.ordre ?? 0,
+          levelId: initialData.levelId ?? '',
+          dateDebut: initialData.dateDebut ?? '',
+          dateFin: initialData.dateFin ?? '',
+        }
+      : emptyForm,
+  )
   const [levels, setLevels] = useState([])
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -17,21 +27,6 @@ export default function SemesterFormModal({ open, mode, initialData, onClose, on
       .then(setLevels)
       .catch(() => setLevels([]))
   }, [open])
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        ordre: initialData.ordre ?? 0,
-        levelId: initialData.levelId ?? '',
-        dateDebut: initialData.dateDebut ?? '',
-        dateFin: initialData.dateFin ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

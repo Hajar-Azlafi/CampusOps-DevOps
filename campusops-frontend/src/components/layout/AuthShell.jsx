@@ -8,7 +8,7 @@
  * volontairement public, via SettingsContext.
  */
 
-import { useSettings } from '../../context/SettingsContext'
+import { useSettings } from '../../context/contexts'
 import { BrandLogo, BrandName } from '../Brand'
 import ThemeToggle from '../ThemeToggle'
 

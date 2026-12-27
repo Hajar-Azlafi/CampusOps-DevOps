@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchBranding, mediaSrc } from '../api/settingsApi'
 import { applyBrandColors, DEFAULT_ACCENT, DEFAULT_PRIMARY } from '../utils/brandColors'
 import { formaterDate, formaterDateHeure, formaterHeure } from '../utils/displayFormat'
-import { useTheme } from './ThemeContext'
+import { SettingsContext, useTheme } from './contexts'
 
 /**
  * Identité visuelle et préférences d'affichage de l'établissement (Module 11).
@@ -26,8 +26,6 @@ import { useTheme } from './ThemeContext'
  * Il expose aussi un aperçu temporaire (`previewColors`) utilisé par l'onglet
  * « Affichage » pour montrer une couleur en temps réel avant enregistrement.
  */
-
-const SettingsContext = createContext(null)
 
 /** Valeurs de repli : le frontend doit rester utilisable si l'appel échoue. */
 const FALLBACK = {
@@ -83,7 +81,11 @@ export function SettingsProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    load()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) load()
+    })
+    return () => { cancelled = true }
   }, [load])
 
   // Couleurs : réappliquées à chaque bascule de thème, car la variante « texte »
@@ -141,10 +143,4 @@ export function SettingsProvider({ children }) {
   )
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
-}
-
-export function useSettings() {
-  const context = useContext(SettingsContext)
-  if (!context) throw new Error('useSettings doit être utilisé dans un SettingsProvider')
-  return context
 }

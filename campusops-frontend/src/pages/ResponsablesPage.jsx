@@ -21,19 +21,11 @@ const RP_ROLE = 'RESPONSABLE_PEDAGOGIQUE'
 
 /* ------------------------- Modale d'affectation ------------------------- */
 function FilieresAssignModal({ open, rp, allPrograms, onClose, onSaved }) {
-  const [selected, setSelected] = useState(() => new Set())
+  const [selected, setSelected] = useState(() =>
+    new Set(allPrograms.filter((p) => p.responsableId === rp?.id).map((p) => p.id)),
+  )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (open && rp) {
-      const initial = new Set(
-        allPrograms.filter((p) => p.responsableId === rp.id).map((p) => p.id)
-      )
-      setSelected(initial)
-      setError('')
-    }
-  }, [open, rp, allPrograms])
 
   if (!open || !rp) return null
 
@@ -185,7 +177,11 @@ export default function ResponsablesPage() {
   }, [])
 
   useEffect(() => {
-    load()
+    let cancelled = false
+    Promise.resolve().then(() => {
+      if (!cancelled) load()
+    })
+    return () => { cancelled = true }
   }, [load])
 
   const programsForRp = (rpId) => programs.filter((p) => p.responsableId === rpId)
@@ -328,6 +324,7 @@ export default function ResponsablesPage() {
       </div>
 
       <FilieresAssignModal
+        key={`${assignModal.open}-${assignModal.rp?.id ?? ''}`}
         open={assignModal.open}
         rp={assignModal.rp}
         allPrograms={programs}

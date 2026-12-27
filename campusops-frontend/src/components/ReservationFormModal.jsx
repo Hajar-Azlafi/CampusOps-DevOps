@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createReservation, updateReservation } from '../api/reservationsApi'
 import { RESERVATION_TYPES } from '../constants/reservationTypes'
 import { formatDuree, toMinutes, validateReservationHours } from '../constants/reservationHours'
@@ -84,58 +84,46 @@ export default function ReservationFormModal({
   onClose,
   onSuccess,
 }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    initialData
+      ? {
+          spaceId: initialData.spaceId ?? '',
+          type: initialData.type ?? '',
+          date: initialData.date ?? '',
+          heureDebut: initialData.heureDebut ?? '',
+          heureFin: initialData.heureFin ?? '',
+          motif: initialData.motif ?? '',
+          commentaire: initialData.commentaire ?? '',
+          targetUserId: initialData.targetUserId ?? '',
+          programId: initialData.programId ?? '',
+          groupId: initialData.groupId ?? '',
+          contenuPedagogique: initialData.contenuPedagogique ?? '',
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   // Index de la periode libre retenue (-1 = aucune periode transmise : on
   // retombe alors sur la fenetre minTime/maxTime de la recherche).
-  const [periodeIndex, setPeriodeIndex] = useState(-1)
-
-  useEffect(() => {
-    if (initialData) {
-      setForm({
-        spaceId: initialData.spaceId ?? '',
-        type: initialData.type ?? '',
-        date: initialData.date ?? '',
-        heureDebut: initialData.heureDebut ?? '',
-        heureFin: initialData.heureFin ?? '',
-        motif: initialData.motif ?? '',
-        commentaire: initialData.commentaire ?? '',
-        targetUserId: initialData.targetUserId ?? '',
-        programId: initialData.programId ?? '',
-        groupId: initialData.groupId ?? '',
-        contenuPedagogique: initialData.contenuPedagogique ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    // §5 — periode libre proposee par defaut : celle qui contient l'heure de
-    // debut transmise par la recherche, sinon la premiere periode disponible.
+  const [periodeIndex, setPeriodeIndex] = useState(() => {
     const ancre = initialData?.heureDebut || minTime || ''
     let index = periodes.findIndex((p) => ancre && p.heureDebut <= ancre && ancre < p.heureFin)
     if (index < 0 && periodes.length > 0) index = 0
-    setPeriodeIndex(periodes.length > 0 ? index : -1)
-    setError('')
-  }, [open, mode, initialData, periodes, minTime])
-
-  // Pour un responsable pedagogique ne gerant qu'une seule filiere, celle-ci
-  // est preselectionnee automatiquement afin d'alleger la saisie.
-  useEffect(() => {
-    if (open && pedagogical && programs.length === 1) {
-      setForm((f) => (f.programId ? f : { ...f, programId: programs[0].id }))
-    }
-  }, [open, pedagogical, programs])
+    return periodes.length > 0 ? index : -1
+  })
 
   if (!open) return null
 
+  const selectedProgramId =
+    form.programId || (pedagogical && programs.length === 1 ? programs[0].id : '')
   // En creation, l'espace, la date et l'horaire proviennent de la recherche
   // de disponibilite et ne doivent pas etre ressaisis.
   const isCreateFromSearch = mode === 'create'
   const selectedSpace = spaces.find((s) => String(s.id) === String(form.spaceId))
   // Groupes proposes : uniquement ceux de la filiere selectionnee (le backend
   // ne renvoie deja que les groupes du perimetre du responsable).
-  const scopedGroups = form.programId
-    ? groups.filter((g) => String(g.programId) === String(form.programId))
+  const scopedGroups = selectedProgramId
+    ? groups.filter((g) => String(g.programId) === String(selectedProgramId))
     : []
 
   const userDisplayName = (user) => {
@@ -261,7 +249,7 @@ export default function ReservationFormModal({
 
     // Une demande pédagogique doit être rattachée à une filière (règle imposée
     // côté backend pour un responsable pédagogique).
-    if (pedagogical && !form.programId) {
+    if (pedagogical && !selectedProgramId) {
       setError('Veuillez sélectionner la filière concernée par cette demande.')
       return
     }
@@ -288,7 +276,7 @@ export default function ReservationFormModal({
     // Contexte pédagogique (responsable pédagogique) : filière obligatoire,
     // groupe et contenu facultatifs.
     if (pedagogical) {
-      payload.programId = Number(form.programId)
+      payload.programId = Number(selectedProgramId)
       if (form.groupId) payload.groupId = Number(form.groupId)
       payload.contenuPedagogique = form.contenuPedagogique.trim() || null
     }
@@ -518,7 +506,7 @@ export default function ReservationFormModal({
               </p>
               <div>
                 <label className={labelClass}>Filière concernée</label>
-                <select required value={form.programId} onChange={handleChange('programId')} className={inputClass}>
+                <select required value={selectedProgramId} onChange={handleChange('programId')} className={inputClass}>
                   <option value="">Sélectionner une filière...</option>
                   {programs.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -532,7 +520,7 @@ export default function ReservationFormModal({
                 <select
                   value={form.groupId}
                   onChange={handleChange('groupId')}
-                  disabled={!form.programId}
+                  disabled={!selectedProgramId}
                   className={`${inputClass} disabled:bg-ink/[0.03] disabled:cursor-not-allowed`}
                 >
                   <option value="">Aucun groupe précis</option>

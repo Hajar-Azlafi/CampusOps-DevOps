@@ -7,10 +7,20 @@ import { IconX } from './icons'
 const emptyForm = { nom: '', code: '', description: '', programId: '', semesterId: '' }
 
 export default function ModuleFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          nom: initialData.nom ?? '',
+          code: initialData.code ?? '',
+          description: initialData.description ?? '',
+          programId: initialData.programId != null ? String(initialData.programId) : '',
+          semesterId: initialData.semesterId != null ? String(initialData.semesterId) : '',
+        }
+      : emptyForm,
+  )
   const [programs, setPrograms] = useState([])
   const [semesters, setSemesters] = useState([])
-  const [loadingSemesters, setLoadingSemesters] = useState(false)
+  const [loadingSemesters, setLoadingSemesters] = useState(Boolean(open && form.programId))
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -23,22 +33,6 @@ export default function ModuleFormModal({ open, mode, initialData, onClose, onSu
       .catch(() => setPrograms([]))
   }, [open])
 
-  // Hydratation du formulaire (création vs édition).
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        nom: initialData.nom ?? '',
-        code: initialData.code ?? '',
-        description: initialData.description ?? '',
-        programId: initialData.programId != null ? String(initialData.programId) : '',
-        semesterId: initialData.semesterId != null ? String(initialData.semesterId) : '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
-
   // Cascade filière → semestre : les semestres proposés sont ceux du niveau de
   // la filière sélectionnée (le semestre porte son niveau). On ne réinitialise
   // PAS semesterId ici pour préserver la valeur lors de l'édition ; la remise à
@@ -49,15 +43,12 @@ export default function ModuleFormModal({ open, mode, initialData, onClose, onSu
   useEffect(() => {
     if (!open) return
     if (!form.programId) {
-      setSemesters([])
       return
     }
     if (!selectedLevelId) {
-      setSemesters([])
       return
     }
     let cancelled = false
-    setLoadingSemesters(true)
     fetchSemesters({ levelId: selectedLevelId })
       .then((data) => { if (!cancelled) setSemesters(data || []) })
       .catch(() => { if (!cancelled) setSemesters([]) })
@@ -66,11 +57,13 @@ export default function ModuleFormModal({ open, mode, initialData, onClose, onSu
   }, [open, form.programId, selectedLevelId])
 
   if (!open) return null
+  const visibleSemesters = form.programId && selectedLevelId ? semesters : []
 
   const handleChange = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
 
   const handleProgramChange = (e) => {
     const value = e.target.value
+    setLoadingSemesters(Boolean(value))
     // Changer de filière invalide le semestre précédemment choisi.
     setForm((f) => ({ ...f, programId: value, semesterId: '' }))
   }
@@ -189,7 +182,7 @@ export default function ModuleFormModal({ open, mode, initialData, onClose, onSu
                     ? 'Chargement...'
                     : '— Sélectionner un semestre —'}
               </option>
-              {semesters.map((s) => (
+              {visibleSemesters.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.nom}{s.actif === false ? ' (inactif)' : ''}
                 </option>

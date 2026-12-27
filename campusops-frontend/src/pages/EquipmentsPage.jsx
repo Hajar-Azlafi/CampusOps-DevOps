@@ -29,9 +29,12 @@ export default function EquipmentsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [actionLoading, setActionLoading] = useState(false)
 
-  const loadEquipments = useCallback(async () => {
+  const startLoading = () => {
     setLoading(true)
     setErrorMsg('')
+  }
+
+  const fetchEquipmentsData = useCallback(async () => {
     try {
       // `actif` transmis au backend hors recherche ; combine cote client sinon.
       const actifParam = statusFilter === '' ? undefined : statusFilter === 'active'
@@ -41,27 +44,43 @@ export default function EquipmentsPage() {
       if (statusFilter) {
         data = data.filter((eq) => eq.actif === (statusFilter === 'active'))
       }
-      setEquipments(data)
+      return data
     } catch {
-      setErrorMsg('Impossible de charger la liste des équipements')
-    } finally {
-      setLoading(false)
+      throw new Error('Impossible de charger la liste des équipements')
     }
   }, [keyword, statusFilter])
 
   useEffect(() => {
-    loadEquipments()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  useEffect(() => {
-    if (!keyword.trim()) loadEquipments()
+    if (keyword.trim()) return
+    fetchEquipmentsData()
+      .then((data) => {
+        setErrorMsg('')
+        setEquipments(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des équipements'))
+      .finally(() => setLoading(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter])
+
+  const loadEquipments = () => {
+    startLoading()
+    fetchEquipmentsData()
+      .then((data) => {
+        setErrorMsg('')
+        setEquipments(data)
+      })
+      .catch(() => setErrorMsg('Impossible de charger la liste des équipements'))
+      .finally(() => setLoading(false))
+  }
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     loadEquipments()
+  }
+
+  const handleStatusFilterChange = (e) => {
+    if (!keyword.trim()) startLoading()
+    setStatusFilter(e.target.value)
   }
 
   const openCreate = () => setFormModal({ open: true, mode: 'create', equipment: null })
@@ -143,7 +162,7 @@ export default function EquipmentsPage() {
 
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={handleStatusFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les statuts</option>
@@ -220,6 +239,7 @@ export default function EquipmentsPage() {
       </div>
 
       <EquipmentFormModal
+        key={`${formModal.open}-${formModal.mode}-${formModal.equipment?.id ?? ''}`}
         open={formModal.open}
         mode={formModal.mode}
         initialData={formModal.equipment}
@@ -239,6 +259,7 @@ export default function EquipmentsPage() {
       />
 
       <DeleteDialog
+        key={deleteTarget?.id ?? ''}
         target={deleteTarget}
         entityName="l'équipement"
         impactFn={getEquipmentDeletionImpact}

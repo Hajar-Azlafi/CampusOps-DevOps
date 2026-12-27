@@ -10,7 +10,7 @@ import ReservationsTab from '../components/settings/ReservationsTab'
 import SecuriteTab from '../components/settings/SecuriteTab'
 import UniversiteTab from '../components/settings/UniversiteTab'
 import { SETTINGS_TABS, settingsTabBySlug } from '../constants/settingsOptions'
-import { useSettings } from '../context/SettingsContext'
+import { useSettings } from '../context/contexts'
 
 // Page « Paramètres » (Module 11). Réservée à l'ADMIN : la route la protège, et
 // le backend refuse de toute façon toute écriture venant d'un autre rôle — le
@@ -59,8 +59,11 @@ export default function SettingsPage() {
   }, [])
 
   useEffect(() => {
-    charger()
-  }, [charger])
+    fetchSettings()
+      .then(setSettings)
+      .catch((err) => setLoadError(err.response?.data?.message || 'LOAD_ERROR'))
+      .finally(() => setLoading(false))
+  }, [])
 
   // Recadrage de l'URL : un `?onglet=` absent ou inconnu retombe sur le premier.
   useEffect(() => {

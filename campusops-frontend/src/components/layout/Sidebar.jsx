@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useAuth } from '../../context/contexts'
 import { BrandInitials, BrandLogo, BrandName } from '../Brand'
 import {
   IconHome,

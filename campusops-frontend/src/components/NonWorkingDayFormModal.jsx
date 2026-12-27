@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { createNonWorkingDay, updateNonWorkingDay } from '../api/nonWorkingDaysApi'
 import { NON_WORKING_DAY_TYPES } from '../constants/nonWorkingDayTypes'
 import { IconX } from './icons'
@@ -25,32 +25,25 @@ const inputClass =
 const labelClass = 'block text-sm font-medium text-ink/80 mb-1.5'
 
 export default function NonWorkingDayFormModal({ open, mode, initialData, onClose, onSuccess }) {
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() =>
+    mode === 'edit' && initialData
+      ? {
+          dateDebut: initialData.dateDebut ?? '',
+          mois: initialData.dateDebut ? initialData.dateDebut.slice(5, 7) : '',
+          jour: initialData.dateDebut ? initialData.dateDebut.slice(8, 10) : '',
+          dateFin:
+            initialData.dateFin && initialData.dateFin !== initialData.dateDebut
+              ? initialData.dateFin
+              : '',
+          libelle: initialData.libelle ?? '',
+          type: initialData.type ?? 'FERIE_NATIONAL',
+          previsionnel: Boolean(initialData.previsionnel),
+          commentaire: initialData.commentaire ?? '',
+        }
+      : emptyForm,
+  )
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (mode === 'edit' && initialData) {
-      setForm({
-        dateDebut: initialData.dateDebut ?? '',
-        mois: initialData.dateDebut ? initialData.dateDebut.slice(5, 7) : '',
-        jour: initialData.dateDebut ? initialData.dateDebut.slice(8, 10) : '',
-        // On ne pre-remplit la date de fin que si elle differe reellement du
-        // debut (un jour isole a dateFin === dateDebut cote backend).
-        dateFin:
-          initialData.dateFin && initialData.dateFin !== initialData.dateDebut
-            ? initialData.dateFin
-            : '',
-        libelle: initialData.libelle ?? '',
-        type: initialData.type ?? 'FERIE_NATIONAL',
-        previsionnel: Boolean(initialData.previsionnel),
-        commentaire: initialData.commentaire ?? '',
-      })
-    } else {
-      setForm(emptyForm)
-    }
-    setError('')
-  }, [open, mode, initialData])
 
   if (!open) return null
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   fetchNotifications,
@@ -6,8 +6,8 @@ import {
   markAllNotificationsAsRead,
 } from '../api/notificationsApi'
 import { NOTIFICATION_TYPES, notificationTypeLabel } from '../constants/notificationTypes'
-import { useAcademicYear } from '../context/AcademicYearContext'
-import { useSettings } from '../context/SettingsContext'
+import { useAcademicYear } from '../context/contexts'
+import { useSettings } from '../context/contexts'
 import { usePagination } from '../hooks/usePagination'
 import { NotificationTypeBadge } from '../components/Badge'
 import Pagination from '../components/Pagination'
@@ -20,26 +20,24 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([])
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState('')
+  const [loadedYearId, setLoadedYearId] = useState(null)
 
   const [typeFilter, setTypeFilter] = useState('')
   const [readFilter, setReadFilter] = useState('') // '' | 'unread' | 'read'
 
-  const loadNotifications = useCallback(async () => {
-    setLoading(true)
-    setErrorMsg('')
-    try {
-      const data = await fetchNotifications(selectedYearId)
-      setNotifications(data)
-    } catch {
-      setErrorMsg('Impossible de charger les notifications')
-    } finally {
-      setLoading(false)
-    }
-  }, [selectedYearId])
-
   useEffect(() => {
-    loadNotifications()
-  }, [loadNotifications])
+    fetchNotifications(selectedYearId)
+      .then((data) => {
+        setNotifications(data)
+        setErrorMsg('')
+      })
+      .catch(() => setErrorMsg('Impossible de charger les notifications'))
+      .finally(() => {
+        setLoading(false)
+        setLoadedYearId(selectedYearId)
+      })
+  }, [selectedYearId])
+  const isLoading = loading || loadedYearId !== selectedYearId
 
   const filtered = useMemo(() => {
     let data = notifications
@@ -52,9 +50,15 @@ export default function NotificationsPage() {
   const [page, setPage] = useState(1)
   const { pageAffichee, totalPages, pageItems, afficher } = usePagination(filtered, page)
 
-  useEffect(() => {
+  const handleTypeFilterChange = (e) => {
     setPage(1)
-  }, [typeFilter, readFilter])
+    setTypeFilter(e.target.value)
+  }
+
+  const handleReadFilterChange = (e) => {
+    setPage(1)
+    setReadFilter(e.target.value)
+  }
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.lue).length,
@@ -110,7 +114,7 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      {errorMsg && (
+      {errorMsg && !isLoading && (
         <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2.5 mb-4">
           {errorMsg}
         </p>
@@ -119,7 +123,7 @@ export default function NotificationsPage() {
       <div className="bg-surface border border-ink/10 rounded-xl p-4 mb-4 flex flex-col md:flex-row gap-3">
         <select
           value={readFilter}
-          onChange={(e) => setReadFilter(e.target.value)}
+          onChange={handleReadFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Toutes</option>
@@ -129,7 +133,7 @@ export default function NotificationsPage() {
 
         <select
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
+          onChange={handleTypeFilterChange}
           className="px-3 py-2 border border-ink/15 rounded-lg text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-signal focus:border-signal"
         >
           <option value="">Tous les types</option>
@@ -140,13 +144,13 @@ export default function NotificationsPage() {
       </div>
 
       <div className="bg-surface border border-ink/10 rounded-xl overflow-hidden">
-        {loading && (
+        {isLoading && (
           <p className="text-sm text-ink/40 text-center py-10">Chargement...</p>
         )}
-        {!loading && filtered.length === 0 && (
+        {!isLoading && filtered.length === 0 && (
           <p className="text-sm text-ink/40 text-center py-10">Aucune notification trouvée</p>
         )}
-        {!loading &&
+        {!isLoading &&
           pageItems.map((n) => (
             <div
               key={n.id}
@@ -187,7 +191,7 @@ export default function NotificationsPage() {
           ))}
       </div>
 
-      {!loading && afficher && (
+      {!isLoading && afficher && (
         <Pagination page={pageAffichee} totalPages={totalPages} onChange={setPage} />
       )}
     </div>

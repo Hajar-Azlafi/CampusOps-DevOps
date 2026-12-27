@@ -1,4 +1,4 @@
-import { useTheme } from '../context/ThemeContext'
+import { useTheme } from '../context/contexts'
 import { IconSun, IconMoon } from './icons'
 
 /**
