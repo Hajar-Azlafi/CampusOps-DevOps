@@ -34,30 +34,6 @@ pipeline {
                 }
             }
         }
-        stage('Diagnostic Node et npm') {
-            steps {
-                bat '''
-                    echo ===== USER =====
-                    whoami
-
-                    echo ===== NODE =====
-                    where.exe node
-                    node --version
-
-                    echo ===== NPM =====
-                    where.exe npm
-                    npm.cmd --version
-
-                    echo ===== ENVIRONMENT =====
-                    echo USERNAME=%USERNAME%
-                    echo USERPROFILE=%USERPROFILE%
-                    echo APPDATA=%APPDATA%
-
-                    echo ===== NPM CACHE =====
-                    npm.cmd config get cache
-                '''
-            }
-        }
 
         stage('Installation frontend') {
             steps {
