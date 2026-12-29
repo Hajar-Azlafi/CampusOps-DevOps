@@ -61,5 +61,30 @@ pipeline {
                 }
             }
         }
+
+        stage('Diagnostic Docker') {
+            steps {
+                bat '''
+                    @echo off
+
+                    echo ===== UTILISATEUR JENKINS =====
+                    whoami
+
+                    echo ===== DOCKER PATH =====
+                    where.exe docker
+
+                    echo ===== DOCKER VERSION =====
+                    docker version
+
+                    echo ===== DOCKER COMPOSE =====
+                    docker compose version
+
+                    echo ===== DOCKER ENGINE =====
+                    docker info
+
+                    echo ===== FIN DIAGNOSTIC =====
+                '''
+            }
+        }
     }
 }
