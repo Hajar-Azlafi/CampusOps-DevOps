@@ -19,10 +19,7 @@ services:
       - campusops-network
 
   backend:
-    build:
-      context: ./campusops-backend
-      dockerfile: Dockerfile
-    image: campusops-backend:local
+    image: campusops/campusops-backend:v1
     container_name: campusops-backend
     environment:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-campusops_db}
@@ -44,8 +41,6 @@ services:
       APP_LOGIN_URL: ${APP_LOGIN_URL:-http://localhost:5173/login}
       APP_RESET_URL: ${APP_RESET_URL:-http://localhost:5173/reset-password}
       SERVER_PORT: 8080
-    ports:
-      - "8080:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -53,10 +48,7 @@ services:
       - campusops-network
 
   frontend:
-    build:
-      context: ./campusops-frontend
-      dockerfile: Dockerfile
-    image: campusops-frontend:local
+    image: campusops/campusops-frontend:v1
     container_name: campusops-frontend
     ports:
       - "5173:80"
