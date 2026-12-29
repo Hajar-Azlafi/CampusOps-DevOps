@@ -62,6 +62,13 @@ pipeline {
             }
         }
 
+        stage('Validate Docker Compose') {
+            steps {
+                echo 'Validation silencieuse de compose.yaml.'
+                bat 'docker compose config -q'
+            }
+        }
+
         stage('Diagnostic Docker') {
             steps {
                 bat '''
