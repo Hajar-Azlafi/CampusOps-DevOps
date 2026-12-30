@@ -130,8 +130,8 @@ pipeline {
                         @echo off
 
                         echo Connexion a Docker Hub...
-                        powershell.exe -NoProfile -NonInteractive -Command "$env:DOCKERHUB_TOKEN | docker login --username $env:DOCKERHUB_USERNAME --password-stdin"
-                        if errorlevel 1 exit /b 1
+                        node -e "process.stdout.write(process.env.DOCKERHUB_TOKEN + '\n')" | docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
+                        if errorlevel 1 goto :push_failed
 
                         echo Publication de l'image backend...
                         docker push campusops/campusops-backend:v1
@@ -147,7 +147,7 @@ pipeline {
                         exit /b 0
 
                         :push_failed
-                        docker logout
+                        docker logout >nul 2>&1
                         exit /b 1
                     '''
                 }
