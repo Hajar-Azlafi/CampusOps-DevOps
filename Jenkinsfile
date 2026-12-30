@@ -130,7 +130,7 @@ pipeline {
                         @echo off
 
                         echo Connexion a Docker Hub...
-                        node -e "process.stdout.write(process.env.DOCKERHUB_TOKEN + '\n')" | docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
+                        powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$token = $env:DOCKERHUB_TOKEN; $bytes = [System.Text.Encoding]::UTF8.GetBytes($token + [Environment]::NewLine); $stdout = [Console]::OpenStandardOutput(); $stdout.Write($bytes, 0, $bytes.Length)" | docker login --username "%DOCKERHUB_USERNAME%" --password-stdin
                         if errorlevel 1 goto :push_failed
 
                         echo Publication de l'image backend...
