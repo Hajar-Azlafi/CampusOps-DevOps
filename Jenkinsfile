@@ -95,5 +95,59 @@ pipeline {
                 '''
             }
         }
+
+        stage('Build Docker Images') {
+            steps {
+                echo 'Construction des images Docker backend et frontend.'
+                bat '''
+                    @echo off
+
+                    docker build -t campusops/campusops-backend:v1 campusops-backend
+                    if errorlevel 1 exit /b 1
+
+                    docker build -t campusops/campusops-frontend:v1 campusops-frontend
+                    if errorlevel 1 exit /b 1
+
+                    docker image inspect campusops/campusops-backend:v1 >nul 2>&1
+                    if errorlevel 1 exit /b 1
+
+                    docker image inspect campusops/campusops-frontend:v1 >nul 2>&1
+                    if errorlevel 1 exit /b 1
+
+                    echo Les deux images Docker ont ete construites et verifiees.
+                '''
+            }
+        }
+
+        stage('Push Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USERNAME',
+                    passwordVariable: 'DOCKERHUB_TOKEN'
+                )]) {
+                    bat '''
+                        @echo off
+
+                        powershell.exe -NoProfile -NonInteractive -Command "$env:DOCKERHUB_TOKEN | docker login --username $env:DOCKERHUB_USERNAME --password-stdin"
+                        if errorlevel 1 exit /b 1
+
+                        docker push campusops/campusops-backend:v1
+                        if errorlevel 1 goto :push_failed
+
+                        docker push campusops/campusops-frontend:v1
+                        if errorlevel 1 goto :push_failed
+
+                        docker logout
+                        if errorlevel 1 exit /b 1
+                        exit /b 0
+
+                        :push_failed
+                        docker logout
+                        exit /b 1
+                    '''
+                }
+            }
+        }
     }
 }
