@@ -65,7 +65,9 @@ pipeline {
         stage('Validate Docker Compose') {
             steps {
                 echo 'Validation silencieuse de compose.yaml.'
-                bat 'docker compose config -q'
+                withCredentials([file(credentialsId: 'campusops-env-file', variable: 'ENV_FILE')]) {
+                    bat 'docker compose --env-file "%ENV_FILE%" config -q'
+                }
             }
         }
 
