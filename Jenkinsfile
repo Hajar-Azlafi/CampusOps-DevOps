@@ -129,15 +129,19 @@ pipeline {
                     bat '''
                         @echo off
 
+                        echo Connexion a Docker Hub...
                         powershell.exe -NoProfile -NonInteractive -Command "$env:DOCKERHUB_TOKEN | docker login --username $env:DOCKERHUB_USERNAME --password-stdin"
                         if errorlevel 1 exit /b 1
 
+                        echo Publication de l'image backend...
                         docker push campusops/campusops-backend:v1
                         if errorlevel 1 goto :push_failed
 
+                        echo Publication de l'image frontend...
                         docker push campusops/campusops-frontend:v1
                         if errorlevel 1 goto :push_failed
 
+                        echo Deconnexion de Docker Hub...
                         docker logout
                         if errorlevel 1 exit /b 1
                         exit /b 0
