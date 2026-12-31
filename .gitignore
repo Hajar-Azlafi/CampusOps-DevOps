@@ -21,3 +21,6 @@ test-output.txt
 *.log
 *.tmp
 *.swp
+
+deploy/kubernetes/backend-secret.yaml
+deploy/kubernetes/postgres-secret.yaml
