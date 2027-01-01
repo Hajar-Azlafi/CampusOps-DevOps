@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: campusops-viewer-binding
+  namespace: campusops
+subjects:
+  - kind: ServiceAccount
+    name: campusops-viewer
+    namespace: campusops
+roleRef:
+  kind: Role
+  name: campusops-viewer-role
+  apiGroup: rbac.authorization.k8s.io
