@@ -97,7 +97,7 @@ export default function LoginPage() {
       if (status === 401) {
         setError('Adresse e-mail ou mot de passe incorrect.')
       } else if (status === 403) {
-        setError('Votre compte est désactivé. Contactez l\'administrateur.')
+        setError(err.response.data?.message || 'Connexion refusée par le serveur. Contactez l\'administrateur.')
       } else if (!err.response) {
         // Aucune réponse du serveur (serveur arrêté, réseau, CORS...).
         setError('Impossible de se connecter au serveur. Veuillez réessayer plus tard.')

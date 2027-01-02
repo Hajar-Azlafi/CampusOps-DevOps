@@ -21,3 +21,9 @@ test-output.txt
 *.log
 *.tmp
 *.swp
+
+deploy/kubernetes/backend-secret.yaml
+deploy/kubernetes/postgres-secret.yaml
+backup-campusops.sql
+# TLS private keys and certificates
+deploy/kubernetes/tls/
